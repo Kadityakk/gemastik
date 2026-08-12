@@ -11,18 +11,18 @@ return new class extends Migration
      */
     public function up(): void
     {
-     Schema::create('report_categories', function (Blueprint $table) {
-    $table->id();
-    $table->string('name');
-    $table->unsignedInteger('default_sla_days');
-    $table->foreignId('default_agency_id')
-        ->nullable()
-        ->constrained('agencies')
-        ->nullOnDelete();
-    $table->unsignedInteger('duplicate_alert_threshold')
-        ->default(5);
-    $table->timestamps();
-});
+        Schema::create('report_categories', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->unsignedInteger('default_sla_days');
+            $table->foreignId('default_agency_id')
+                ->nullable()
+                ->constrained('agencies')
+                ->nullOnDelete();
+            $table->unsignedInteger('duplicate_alert_threshold')
+                ->default(5);
+            $table->timestamps();
+        });
     }
 
     /**

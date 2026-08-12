@@ -7,3 +7,56 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+/* Leaflet mengandalkan CSS bawaannya untuk posisi tile, marker, dan kontrol. */
+@import 'leaflet/dist/leaflet.css';
+@import 'leaflet.markercluster/dist/MarkerCluster.css';
+@import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
+
+/*
+ * Tailwind v4: kelas kustom didaftarkan lewat @utility (bukan @layer components)
+ * supaya bisa dipakai ulang oleh @apply — mis. btn-primary yang meng-@apply btn.
+ */
+
+@utility card {
+    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+}
+
+@utility label {
+    @apply mb-1 block text-sm font-medium text-slate-700;
+}
+
+@utility input {
+    @apply w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm
+           placeholder:text-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 focus:outline-none;
+}
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold
+           transition disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility btn-primary {
+    @apply btn bg-sky-600 text-white hover:bg-sky-700;
+}
+
+@utility btn-secondary {
+    @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+}
+
+@utility btn-danger {
+    @apply btn bg-rose-600 text-white hover:bg-rose-700;
+}
+
+@utility btn-success {
+    @apply btn bg-emerald-600 text-white hover:bg-emerald-700;
+}
+
+@utility error {
+    @apply mt-1 text-xs font-medium text-rose-600;
+}
+
+/* Peta harus punya tinggi eksplisit atau Leaflet merender kanvas kosong. */
+@utility map-canvas {
+    @apply z-0 h-80 w-full rounded-lg border border-slate-200;
+}
