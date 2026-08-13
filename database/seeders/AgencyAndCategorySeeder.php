@@ -73,5 +73,96 @@ class AgencyAndCategorySeeder extends Seeder
 
             $data['agency']->handledCategories()->syncWithoutDetaching([$category->id]);
         }
+
+        $this->seedInstansiDaerahLain();
+    }
+
+    /**
+     * Instansi daerah lain (Bali, Bandung, Makassar) supaya dropdown "Instansi
+     * Tujuan" tidak hanya berisi Surabaya. Sengaja hanya mengisi pivot
+     * handledCategories — default_agency_id kategori tetap milik instansi
+     * Surabaya agar auto-routing laporan yang sudah ada tidak berpindah.
+     */
+    protected function seedInstansiDaerahLain(): void
+    {
+        $jalan = ['Jalan Raya', 'Trotoar', 'Jembatan', 'Marka Jalan'];
+        $lalin = ['Rambu Lalu Lintas', 'APILL (Lampu Lalu Lintas)', 'Penerangan Jalan Umum (PJU)'];
+
+        $agencies = [
+            [
+                'name' => 'Dinas Pekerjaan Umum Kota Denpasar',
+                'agency_type' => 'Dinas PU',
+                'coverage_area' => 'Kota Denpasar, Bali',
+                'address' => 'Jl. Majapahit No. 1, Denpasar',
+                'pic_name' => 'I Wayan Suardika',
+                'pic_position' => 'Kepala Bidang Bina Marga',
+                'official_email' => 'dpu@denpasarkota.go.id',
+                'official_phone' => '0361227821',
+                'handles' => $jalan,
+            ],
+            [
+                'name' => 'Dinas Perhubungan Kota Denpasar',
+                'agency_type' => 'Dinas Perhubungan',
+                'coverage_area' => 'Kota Denpasar, Bali',
+                'address' => 'Jl. Mulawarman No. 1, Denpasar',
+                'pic_name' => 'Ni Made Ariani',
+                'pic_position' => 'Kepala Bidang Lalu Lintas',
+                'official_email' => 'dishub@denpasarkota.go.id',
+                'official_phone' => '0361410526',
+                'handles' => $lalin,
+            ],
+            [
+                'name' => 'Dinas Pekerjaan Umum dan Penataan Ruang Kabupaten Badung',
+                'agency_type' => 'Dinas PUPR',
+                'coverage_area' => 'Kabupaten Badung, Bali',
+                'address' => 'Puspem Badung, Jl. Raya Sempidi, Mengwi, Badung',
+                'pic_name' => 'I Gede Putra Wirawan',
+                'pic_position' => 'Kepala Bidang Bina Marga',
+                'official_email' => 'pupr@badungkab.go.id',
+                'official_phone' => '03619009333',
+                'handles' => $jalan,
+            ],
+            [
+                'name' => 'Dinas Pekerjaan Umum Kota Bandung',
+                'agency_type' => 'Dinas PU',
+                'coverage_area' => 'Kota Bandung, Jawa Barat',
+                'address' => 'Jl. Cianjur No. 34, Bandung',
+                'pic_name' => 'Dedi Kurniawan',
+                'pic_position' => 'Kepala Bidang Jalan dan Jembatan',
+                'official_email' => 'dpu@bandung.go.id',
+                'official_phone' => '0227207891',
+                'handles' => $jalan,
+            ],
+            [
+                'name' => 'Dinas Perhubungan Kota Makassar',
+                'agency_type' => 'Dinas Perhubungan',
+                'coverage_area' => 'Kota Makassar, Sulawesi Selatan',
+                'address' => 'Jl. A. P. Pettarani No. 32, Makassar',
+                'pic_name' => 'Andi Muh. Fajar',
+                'pic_position' => 'Kepala Bidang Lalu Lintas',
+                'official_email' => 'dishub@makassarkota.go.id',
+                'official_phone' => '0411441101',
+                'handles' => $lalin,
+            ],
+        ];
+
+        foreach ($agencies as $data) {
+            $handles = $data['handles'];
+            unset($data['handles']);
+
+            $agency = Agency::updateOrCreate(
+                ['name' => $data['name']],
+                $data + [
+                    'category_handled' => implode(', ', $handles),
+                    'legal_document_path' => 'legal-documents/contoh-sk-daerah.pdf',
+                    'verification_status' => VerificationStatus::Approved,
+                    'verified_at' => now(),
+                ],
+            );
+
+            $agency->handledCategories()->syncWithoutDetaching(
+                ReportCategory::whereIn('name', $handles)->pluck('id')->all(),
+            );
+        }
     }
 }

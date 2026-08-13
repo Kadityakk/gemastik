@@ -17,8 +17,20 @@ class DemoUserSeeder extends Seeder
     {
         $this->makeUser('Superadmin Platform', 'superadmin', 'superadmin@baiki.test', UserRole::Superadmin);
 
-        Agency::all()->each(function (Agency $agency, int $index) {
-            $slug = $index === 0 ? 'dpu' : 'dishub';
+        // Hanya instansi Surabaya yang punya akun demo; instansi daerah lain di
+        // AgencyAndCategorySeeder hadir sebagai pilihan "Instansi Tujuan" saja,
+        // jadi slug tidak boleh ditebak dari urutan baris.
+        $demoAgencies = [
+            'dpu' => 'Dinas Pekerjaan Umum Kota Surabaya',
+            'dishub' => 'Dinas Perhubungan Kota Surabaya',
+        ];
+
+        foreach ($demoAgencies as $slug => $name) {
+            $agency = Agency::where('name', $name)->first();
+
+            if ($agency === null) {
+                continue;
+            }
 
             $this->makeUser(
                 $agency->pic_name ?? "Admin {$agency->name}",
@@ -35,7 +47,7 @@ class DemoUserSeeder extends Seeder
                 UserRole::Petugas,
                 $agency,
             );
-        });
+        }
 
         $this->makeUser('Andi Warga', 'andi', 'andi@baiki.test', UserRole::Warga);
         $this->makeUser('Rina Warga', 'rina', 'rina@baiki.test', UserRole::Warga);
