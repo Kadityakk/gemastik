@@ -2,38 +2,32 @@
 
 namespace Database\Seeders;
 
+use App\Enums\BaliRegency;
 use App\Enums\UserRole;
 use App\Models\Agency;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class DemoUserSeeder extends Seeder
 {
     /**
-     * Akun demo untuk presentasi: satu akun per role.
-     * Password seluruh akun demo: "password".
+     * Akun demo untuk presentasi. Password seluruh akun: "password".
+     *
+     * Tabel users disinkronkan dengan tabel agencies: setiap instansi Bali
+     * hasil AgencyAndCategorySeeder mendapat satu admin instansi (PIC-nya) dan
+     * satu petugas lapangan, sehingga tidak ada instansi yang tidak punya
+     * penanggung jawab dan tidak ada akun instansi yang menggantung.
      */
     public function run(): void
     {
         $this->makeUser('Superadmin Platform', 'superadmin', 'superadmin@baiki.test', UserRole::Superadmin);
 
-        // Hanya instansi Surabaya yang punya akun demo; instansi daerah lain di
-        // AgencyAndCategorySeeder hadir sebagai pilihan "Instansi Tujuan" saja,
-        // jadi slug tidak boleh ditebak dari urutan baris.
-        $demoAgencies = [
-            'dpu' => 'Dinas Pekerjaan Umum Kota Surabaya',
-            'dishub' => 'Dinas Perhubungan Kota Surabaya',
-        ];
-
-        foreach ($demoAgencies as $slug => $name) {
-            $agency = Agency::where('name', $name)->first();
-
-            if ($agency === null) {
-                continue;
-            }
+        Agency::whereNotNull('regency')->orderBy('id')->get()->each(function (Agency $agency) {
+            $slug = $this->slugFor($agency);
 
             $this->makeUser(
-                $agency->pic_name ?? "Admin {$agency->name}",
+                $agency->pic_name ?? 'Admin '.$agency->name,
                 "admin_{$slug}",
                 "admin.{$slug}@baiki.test",
                 UserRole::AdminInstansi,
@@ -41,16 +35,34 @@ class DemoUserSeeder extends Seeder
             );
 
             $this->makeUser(
-                "Petugas Lapangan {$agency->agency_type}",
+                'Petugas Lapangan '.$agency->coverage_area,
                 "petugas_{$slug}",
                 "petugas.{$slug}@baiki.test",
                 UserRole::Petugas,
                 $agency,
             );
-        }
+        });
 
-        $this->makeUser('Andi Warga', 'andi', 'andi@baiki.test', UserRole::Warga);
-        $this->makeUser('Rina Warga', 'rina', 'rina@baiki.test', UserRole::Warga);
+        // Warga demo tersebar di beberapa kabupaten/kota agar filter daerah
+        // pada halaman publik punya variasi data.
+        $this->makeUser('Andi Wirawan', 'andi', 'andi@baiki.test', UserRole::Warga);
+        $this->makeUser('Rina Pertiwi', 'rina', 'rina@baiki.test', UserRole::Warga);
+        $this->makeUser('Kadek Ayu Lestari', 'kadek', 'kadek@baiki.test', UserRole::Warga);
+    }
+
+    /**
+     * Slug akun instansi: jenis dinas + daerah, mis. `pu_denpasar`,
+     * `dishub_buleleng`. Tidak boleh ditebak dari urutan baris karena jumlah
+     * instansi berubah mengikuti daftar kabupaten/kota.
+     */
+    protected function slugFor(Agency $agency): string
+    {
+        $kind = str_contains(mb_strtolower($agency->agency_type ?? ''), 'perhubungan') ? 'dishub' : 'pu';
+        $regency = $agency->regency instanceof BaliRegency
+            ? $agency->regency->value
+            : Str::slug((string) $agency->regency, '_');
+
+        return "{$kind}_{$regency}";
     }
 
     protected function makeUser(
@@ -67,7 +79,6 @@ class DemoUserSeeder extends Seeder
                 'username' => $username,
                 'password' => 'password',
                 'gender' => 'laki-laki',
-                'origin_city' => 'Surabaya',
                 'phone' => '0812'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT),
                 'agency_id' => $agency?->id,
             ],

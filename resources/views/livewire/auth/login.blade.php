@@ -1,7 +1,9 @@
-<div class="mx-auto max-w-md">
-    <div class="card p-6">
-        <h1 class="text-xl font-bold text-slate-900">Masuk</h1>
-        <p class="mt-1 text-sm text-slate-600">
+<div class="mx-auto max-w-md py-4 sm:py-8">
+    <div class="card p-6 sm:p-8">
+        <p class="text-xl font-black tracking-tight text-primary">BAIKI</p>
+
+        <h1 class="mt-4 text-2xl font-black tracking-tight text-foreground">Masuk</h1>
+        <p class="mt-1 text-sm text-muted-foreground">
             Berlaku untuk warga, petugas, admin instansi, dan superadmin.
         </p>
 
@@ -18,8 +20,8 @@
                 @error('password') <p class="error">{{ $message }}</p> @enderror
             </div>
 
-            <label class="flex items-center gap-2 text-sm text-slate-600">
-                <input type="checkbox" wire:model="remember" class="rounded border-slate-300">
+            <label class="flex items-center gap-2 text-sm text-muted-foreground">
+                <input type="checkbox" wire:model="remember" class="rounded border-border">
                 Ingat saya
             </label>
 
@@ -29,9 +31,9 @@
             </button>
         </form>
 
-        <div class="mt-6 space-y-1 border-t border-slate-200 pt-4 text-sm text-slate-600">
-            <p>Belum punya akun? <a href="{{ route('daftar') }}" class="font-semibold text-sky-700" wire:navigate>Daftar sebagai warga</a></p>
-            <p>Mewakili instansi? <a href="{{ route('daftar.instansi') }}" class="font-semibold text-sky-700" wire:navigate>Daftar instansi</a></p>
+        <div class="mt-6 space-y-1 border-t border-border pt-4 text-sm text-muted-foreground">
+            <p>Belum punya akun? <a href="{{ route('daftar') }}" class="font-semibold text-primary" wire:navigate>Daftar sebagai warga</a></p>
+            <p>Mewakili instansi? <a href="{{ route('daftar.instansi') }}" class="font-semibold text-primary" wire:navigate>Daftar instansi</a></p>
         </div>
     </div>
 </div>

@@ -3,32 +3,153 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-}
-
 /* Leaflet mengandalkan CSS bawaannya untuk posisi tile, marker, dan kontrol. */
 @import 'leaflet/dist/leaflet.css';
 @import 'leaflet.markercluster/dist/MarkerCluster.css';
 @import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 
 /*
+ * ── Token warna BAIKI ─────────────────────────────────────────────────────
+ * Palet dipakai lewat nama semantik (bg-primary, text-muted-foreground,
+ * border-border), bukan skala Tailwind (slate/sky/rose). Jangan menulis
+ * warna mentah di markup — tambahkan token baru di sini kalau kurang.
+ *
+ * Semua warna solid: tidak ada gradient di UI ini. Kedalaman datang dari
+ * border + shadow tipis, bukan dari peralihan warna.
+ */
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /*
+     * Skala huruf dinaikkan satu tingkat dari bawaan Tailwind (14px → 15px untuk
+     * text-sm, 16px → 17px untuk text-base, dst.) supaya teks isi halaman lebih
+     * mudah dibaca. Ubah di sini, jangan menambal per halaman — seluruh kelas
+     * text-* di markup ikut nilai ini. Tinggi baris ikut dilonggarkan sedikit.
+     */
+    --text-xs: 0.8125rem; /* 13px */
+    --text-xs--line-height: 1.45;
+    --text-sm: 0.9375rem; /* 15px */
+    --text-sm--line-height: 1.5;
+    --text-base: 1.0625rem; /* 17px */
+    --text-base--line-height: 1.55;
+    --text-lg: 1.25rem; /* 20px */
+    --text-lg--line-height: 1.5;
+    --text-xl: 1.375rem; /* 22px */
+    --text-xl--line-height: 1.45;
+    --text-2xl: 1.6875rem; /* 27px */
+    --text-2xl--line-height: 1.35;
+    --text-3xl: 2.0625rem; /* 33px */
+    --text-3xl--line-height: 1.25;
+    --text-4xl: 2.5rem; /* 40px */
+    --text-4xl--line-height: 1.2;
+    --text-5xl: 3.25rem; /* 52px */
+    --text-5xl--line-height: 1.1;
+
+    --color-background: #f5f5dc;
+    --color-foreground: #000000;
+
+    --color-card: #ffffff;
+    --color-card-foreground: #000000;
+
+    --color-primary: #c62828;
+    --color-primary-foreground: #ffffff;
+    /* Turunan primary untuk hover dan latar lembut di atas background krem. */
+    --color-primary-hover: #a51f1f;
+    --color-primary-soft: #f7e2e0;
+
+    --color-secondary: #ff8f00;
+    --color-secondary-foreground: #000000;
+    --color-secondary-hover: #e07c00;
+    --color-secondary-soft: #ffeccc;
+
+    --color-destructive: #c62828;
+    --color-destructive-foreground: #ffffff;
+    --color-destructive-soft: #f7e2e0;
+
+    --color-muted: #edead9;
+    --color-muted-foreground: #6b6659;
+    --color-border: #e0dcc8;
+    --color-ring: #ff8f00;
+
+    /*
+     * Dua warna pendukung di luar palet inti, khusus status yang harus tetap
+     * terbaca berbeda dari primary: "selesai" (hijau) dan "diverifikasi" (biru).
+     * Sengaja dipilih dari keluarga tone yang sama dengan #C62828/#FF8F00.
+     */
+    --color-success: #2e7d32;
+    --color-success-foreground: #ffffff;
+    --color-success-soft: #e2eee3;
+    --color-info: #1565c0;
+    --color-info-foreground: #ffffff;
+    --color-info-soft: #dfe8f6;
+
+    /* --radius menjadi dasar seluruh skala sudut; rounded-lg memakai nilai ini. */
+    --radius: 0.625rem;
+    --radius-md: 0.5rem;
+    --radius-lg: 0.625rem;
+    --radius-xl: 0.875rem;
+    --radius-2xl: 1.125rem;
+    --radius-3xl: 1.5rem;
+}
+
+/*
  * Tailwind v4: kelas kustom didaftarkan lewat @utility (bukan @layer components)
  * supaya bisa dipakai ulang oleh @apply — mis. btn-primary yang meng-@apply btn.
  */
 
+/*
+ * Lebar isi halaman: pita konten dikunci ke lebar tetap (1140px → 1200px →
+ * 1280px) lalu dipusatkan, sehingga sisa ruang jatuh otomatis sebagai margin
+ * kiri/kanan yang sama besar. Padding 24px hanya berlaku di bawah lebar itu,
+ * supaya teks tidak menempel tepi layar ponsel/tablet.
+ */
+@utility shell {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 1280px;
+    padding-inline: 24px;
+
+    @media (width >= 80rem) {
+        max-width: 1440px;
+    }
+
+    @media (width >= 96rem) {
+        max-width: 1600px;
+    }
+}
+
+/*
+ * Bilah navigasi memakai pita yang lebih lebar daripada isi halaman: menu utama
+ * tetap menempel di dekat tepi layar seperti navbar pada umumnya, sementara
+ * konten di bawahnya tetap terkunci selebar `shell` agar tetap enak dibaca.
+ */
+@utility shell-wide {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 1920px;
+    padding-inline: 24px;
+
+    @media (width >= 64rem) {
+        padding-inline: 40px;
+    }
+
+    @media (width >= 96rem) {
+        padding-inline: 56px;
+    }
+}
+
 @utility card {
-    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+    @apply rounded-xl border border-border bg-card shadow-sm;
 }
 
 @utility label {
-    @apply mb-1 block text-sm font-medium text-slate-700;
+    @apply mb-1 block text-sm font-medium text-foreground;
 }
 
 @utility input {
-    @apply w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm
-           placeholder:text-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 focus:outline-none;
+    @apply w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground
+           placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/40 focus:outline-none;
 }
 
 @utility btn {
@@ -37,26 +158,115 @@
 }
 
 @utility btn-primary {
-    @apply btn bg-sky-600 text-white hover:bg-sky-700;
+    @apply btn bg-primary text-primary-foreground hover:bg-primary-hover;
 }
 
 @utility btn-secondary {
-    @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+    @apply btn border border-border bg-card text-foreground hover:bg-muted;
+}
+
+@utility btn-accent {
+    @apply btn bg-secondary text-secondary-foreground hover:bg-secondary-hover;
 }
 
 @utility btn-danger {
-    @apply btn bg-rose-600 text-white hover:bg-rose-700;
+    @apply btn bg-destructive text-destructive-foreground hover:bg-primary-hover;
 }
 
 @utility btn-success {
-    @apply btn bg-emerald-600 text-white hover:bg-emerald-700;
+    @apply btn bg-success text-success-foreground hover:brightness-110;
+}
+
+@utility btn-ghost {
+    @apply btn text-muted-foreground hover:bg-muted hover:text-foreground;
 }
 
 @utility error {
-    @apply mt-1 text-xs font-medium text-rose-600;
+    @apply mt-1 text-xs font-medium text-destructive;
+}
+
+/* Chip filter (daerah, kategori, status) pada halaman publik. */
+@utility chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5
+           text-xs font-semibold text-muted-foreground transition hover:border-primary hover:bg-primary-soft hover:text-primary;
+}
+
+@utility chip-active {
+    @apply chip border-primary bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground;
+}
+
+/* Kartu yang bisa diklik: angkat sedikit saat disentuh kursor. */
+@utility card-interactive {
+    @apply card transition duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-md;
+}
+
+/* Panel gelap (hero, header form) — versi solid pengganti gradient lama. */
+@utility panel-dark {
+    @apply bg-primary text-primary-foreground;
 }
 
 /* Peta harus punya tinggi eksplisit atau Leaflet merender kanvas kosong. */
 @utility map-canvas {
-    @apply z-0 h-80 w-full rounded-lg border border-slate-200;
+    @apply z-0 h-72 w-full rounded-lg border border-border sm:h-80;
+}
+
+/* Elemen Alpine yang belum diinisialisasi tidak boleh berkedip lebih dulu. */
+[x-cloak] {
+    display: none !important;
+}
+
+/*
+ * Popup Leaflet dirender lewat innerHTML dari resources/js/app.js, di luar
+ * jangkauan pemindai kelas Tailwind — jadi gayanya ditulis sebagai CSS biasa.
+ */
+.baiki-popup {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    min-width: 12rem;
+}
+
+.baiki-popup-title {
+    font-weight: 700;
+    color: var(--color-foreground);
+}
+
+.baiki-popup-meta {
+    color: var(--color-muted-foreground);
+}
+
+.baiki-popup-link {
+    display: inline-block;
+    margin-top: 0.5rem;
+    font-weight: 600;
+    color: var(--color-primary);
+    text-decoration: underline;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+    background: var(--color-card);
+    color: var(--color-card-foreground);
+    border-radius: var(--radius-lg);
+}
+
+/* Animasi masuk ringan untuk seksi landing page. */
+@keyframes baiki-rise {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@utility animate-rise {
+    animation: baiki-rise 0.5s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-rise {
+        animation: none;
+    }
 }

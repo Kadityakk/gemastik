@@ -4,6 +4,33 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Ruang Lingkup Wilayah
+    |--------------------------------------------------------------------------
+    |
+    | BAIKI hanya melayani Provinsi Bali. Nilai di sini dipakai bersama oleh
+    | peta (pusat, batas geser, dan zoom minimum agar peta tidak bisa keluar
+    | dari Bali) serta validasi koordinat laporan di backend.
+    |
+    | Kotak batas sengaja sedikit lebih longgar dari garis pantai supaya titik
+    | di tepi pantai dan gugusan Nusa Penida tetap masuk.
+    |
+    */
+
+    'region' => [
+        'name' => 'Bali',
+        'center' => [-8.4095, 115.1889],
+        'bounds' => [
+            'south' => -8.95,
+            'west' => 114.30,
+            'north' => -7.95,
+            'east' => 115.80,
+        ],
+        'default_zoom' => 9,
+        'min_zoom' => 9,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Deteksi Laporan Serupa
     |--------------------------------------------------------------------------
     |

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BaliRegency;
 use App\Enums\UserRole;
 use App\Enums\VerificationStatus;
 use App\Models\Agency;
@@ -26,7 +27,6 @@ class RegistrationService
                 'email' => $data['email'],
                 'password' => $data['password'],
                 'gender' => $data['gender'],
-                'origin_city' => $data['origin_city'],
                 'phone' => $data['phone'],
             ]);
 
@@ -50,11 +50,17 @@ class RegistrationService
         $categories = ReportCategory::whereIn('id', $categoryIds)->get();
 
         return DB::transaction(function () use ($data, $documentPath, $categories) {
+            $regency = BaliRegency::from($data['regency']);
+
             $agency = Agency::create([
                 'name' => $data['name'],
                 'agency_type' => $data['agency_type'],
                 'category_handled' => $categories->pluck('name')->implode(', '),
-                'coverage_area' => $data['coverage_area'],
+                'regency' => $regency,
+
+                // coverage_area tetap disimpan sebagai teks tampilan; regency
+                // adalah nilai yang dipakai mesin untuk auto-routing.
+                'coverage_area' => $regency->label(),
                 'address' => $data['address'],
                 'pic_name' => $data['pic_name'],
                 'pic_position' => $data['pic_position'],

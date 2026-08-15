@@ -1,16 +1,16 @@
 <div class="space-y-5">
     <div>
-        <h1 class="text-xl font-bold text-slate-900">Laporan Masuk</h1>
-        <p class="text-sm text-slate-600">
+        <h1 class="text-xl font-bold text-foreground">Laporan Masuk</h1>
+        <p class="text-sm text-muted-foreground">
             Seluruh laporan yang diteruskan ke {{ auth()->user()->agency?->name }}.
         </p>
     </div>
 
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <x-stat-card label="Baru Masuk" :value="$stats['baru_masuk']" />
-        <x-stat-card label="Dalam Proses" :value="$stats['dalam_proses']" tone="sky" />
-        <x-stat-card label="Selesai" :value="$stats['selesai']" tone="emerald" />
-        <x-stat-card label="Terlambat SLA" :value="$stats['terlambat_sla']" tone="rose" />
+        <x-stat-card label="Dalam Proses" :value="$stats['dalam_proses']" tone="secondary" />
+        <x-stat-card label="Selesai" :value="$stats['selesai']" tone="success" />
+        <x-stat-card label="Terlambat SLA" :value="$stats['terlambat_sla']" tone="destructive" />
     </div>
 
     <div class="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -54,35 +54,39 @@
     <div class="space-y-3">
         @forelse ($reports as $report)
             <a href="{{ route('instansi.laporan.detail', $report) }}" wire:navigate
-               class="card flex gap-4 p-4 transition hover:border-sky-300 hover:shadow">
-                <div class="hidden h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-100 sm:block">
+               class="card-interactive group flex flex-col gap-4 overflow-hidden p-4 sm:flex-row">
+                <div class="h-36 w-full shrink-0 overflow-hidden rounded-lg bg-muted sm:h-20 sm:w-24">
                     @if ($report->beforePhotos->isNotEmpty())
-                        <img src="{{ $report->beforePhotos->first()->url }}" alt="" class="h-full w-full object-cover">
+                        <img src="{{ $report->beforePhotos->first()->url }}" alt="Foto kerusakan: {{ $report->title }}"
+                             loading="lazy"
+                             class="h-full w-full object-cover transition duration-300 group-hover:scale-105">
                     @endif
                 </div>
 
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2">
-                        <p class="font-semibold text-slate-900">{{ $report->title }}</p>
+                        <p class="font-semibold text-foreground">{{ $report->title }}</p>
                         <x-status-badge :status="$report->status" />
 
                         @if ($report->is_high_volume)
-                            <span class="rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white">
+                            <span class="rounded-full bg-destructive px-2 py-0.5 text-xs font-bold text-primary-foreground">
                                 Banyak Laporan Serupa · {{ $report->reporter_count }} warga
                             </span>
                         @endif
 
                         @if ($report->is_overdue)
-                            <span class="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">
+                            <span class="rounded-full bg-destructive-soft px-2 py-0.5 text-xs font-semibold text-destructive">
                                 Lewat SLA
                             </span>
                         @endif
                     </div>
 
-                    <p class="mt-1 line-clamp-2 text-sm text-slate-600">{{ $report->description }}</p>
+                    <p class="mt-1 line-clamp-2 text-sm text-muted-foreground">{{ $report->description }}</p>
 
-                    <p class="mt-2 text-xs text-slate-500">
-                        {{ $report->category?->name }} &middot; {{ $report->address_text ?: 'Tanpa alamat' }} &middot;
+                    <p class="mt-2 text-xs text-muted-foreground">
+                        {{ $report->category?->name }} &middot;
+                        @if ($report->regency) {{ $report->regency->shortLabel() }} &middot; @endif
+                        {{ $report->address_text ?: 'Tanpa alamat' }} &middot;
                         {{ $report->created_at->translatedFormat('d M Y, H:i') }}
                         @if ($report->latestAssignment)
                             &middot; Petugas: {{ $report->latestAssignment->petugas?->name }}
@@ -92,8 +96,8 @@
             </a>
         @empty
             <div class="card p-10 text-center">
-                <p class="font-semibold text-slate-900">Tidak ada laporan yang cocok</p>
-                <p class="mt-1 text-sm text-slate-600">Ubah filter untuk melihat laporan lain.</p>
+                <p class="font-semibold text-foreground">Tidak ada laporan yang cocok</p>
+                <p class="mt-1 text-sm text-muted-foreground">Ubah filter untuk melihat laporan lain.</p>
             </div>
         @endforelse
     </div>

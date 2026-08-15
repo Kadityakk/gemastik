@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Publik;
 
+use App\Enums\BaliRegency;
 use App\Enums\ReportStatus;
 use App\Models\Report;
 use App\Models\ReportCategory;
@@ -20,12 +21,23 @@ class PetaLaporan extends Component
     #[Url]
     public string $status = '';
 
+    /** Kabupaten/kota Bali; string kosong berarti seluruh Bali. */
+    #[Url]
+    public string $regency = '';
+
     /**
      * Peta di-render sekali lalu marker digambar ulang lewat event browser,
      * sehingga ganti filter tidak menginisialisasi ulang Leaflet.
      */
     public function updated(): void
     {
+        $this->dispatch('markers-updated', markers: $this->markers());
+    }
+
+    public function pilihDaerah(string $regency): void
+    {
+        $this->regency = $this->regency === $regency ? '' : $regency;
+
         $this->dispatch('markers-updated', markers: $this->markers());
     }
 
@@ -43,6 +55,7 @@ class PetaLaporan extends Component
             ->whereNotNull('longitude')
             ->when($this->category_id !== '', fn ($q) => $q->where('category_id', $this->category_id))
             ->when($this->status !== '', fn ($q) => $q->where('status', $this->status))
+            ->when($this->regency !== '', fn ($q) => $q->inRegency($this->regency))
             ->with('category:id,name')
             ->latest()
             ->limit(1000)
@@ -52,10 +65,12 @@ class PetaLaporan extends Component
                 'title' => $report->title,
                 'category' => $report->category?->name,
                 'status_label' => $report->status->label(),
+                'regency' => $report->regency?->label(),
                 'address_text' => $report->address_text,
                 'reporter_count' => $report->reporter_count,
                 'latitude' => (float) $report->latitude,
                 'longitude' => (float) $report->longitude,
+                'url' => route('informasi.detail', $report),
             ])
             ->all();
     }
@@ -69,6 +84,7 @@ class PetaLaporan extends Component
             'total' => count($markers),
             'categories' => ReportCategory::orderBy('name')->get(['id', 'name']),
             'statuses' => ReportStatus::cases(),
+            'regencies' => BaliRegency::sorted(),
         ]);
     }
 }

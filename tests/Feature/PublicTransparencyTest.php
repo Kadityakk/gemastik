@@ -18,8 +18,8 @@ class PublicTransparencyTest extends ApiTestCase
         $utama = Report::factory()->create([
             'agency_id' => $agency->id,
             'category_id' => $category->id,
-            'latitude' => -7.289166,
-            'longitude' => 112.734444,
+            'latitude' => -8.670500,
+            'longitude' => 115.212600,
         ]);
 
         // Laporan gabungan tidak digambar sebagai titik terpisah di peta.
@@ -45,15 +45,15 @@ class PublicTransparencyTest extends ApiTestCase
         Report::factory()->create([
             'agency_id' => $agency->id,
             'category_id' => $jalan->id,
-            'latitude' => -7.28,
-            'longitude' => 112.73,
+            'latitude' => -8.66,
+            'longitude' => 115.21,
         ]);
 
         Report::factory()->create([
             'agency_id' => $agency->id,
             'category_id' => $trotoar->id,
-            'latitude' => -7.28,
-            'longitude' => 112.73,
+            'latitude' => -8.66,
+            'longitude' => 115.21,
         ]);
 
         $this->getJson('/api/map/reports?category_id='.$jalan->id)

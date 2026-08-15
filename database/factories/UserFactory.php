@@ -33,7 +33,6 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'gender' => fake()->randomElement(['laki-laki', 'perempuan']),
-            'origin_city' => fake()->city(),
             'phone' => '0812'.fake()->numerify('########'),
             'remember_token' => Str::random(10),
         ];

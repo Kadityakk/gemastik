@@ -2,167 +2,223 @@
 
 namespace Database\Seeders;
 
+use App\Enums\BaliRegency;
 use App\Enums\VerificationStatus;
 use App\Models\Agency;
+use App\Models\Report;
 use App\Models\ReportCategory;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class AgencyAndCategorySeeder extends Seeder
 {
     /**
-     * Instansi & kategori infrastruktur jalan sesuai ruang lingkup produk.
-     * Pemetaan kategori → instansi menjadi dasar auto-routing laporan.
+     * Kategori infrastruktur jalan dan instansi penanggung jawabnya.
+     *
+     * Ruang lingkup BAIKI adalah Provinsi Bali, jadi tiap kabupaten/kota
+     * mendapat dua instansi: Dinas PUPR untuk badan jalan dan Dinas Perhubungan
+     * untuk perlengkapan lalu lintas. Pemetaan kategori + daerah → instansi
+     * inilah yang dipakai AgencyRoutingService saat meneruskan laporan.
      */
     public function run(): void
     {
-        $pu = Agency::updateOrCreate(
-            ['name' => 'Dinas Pekerjaan Umum Kota Surabaya'],
-            [
-                'agency_type' => 'Dinas PU',
-                'coverage_area' => 'Kota Surabaya',
-                'address' => 'Jl. Jimerto No. 25-27, Surabaya',
-                'pic_name' => 'Budi Santoso',
-                'pic_position' => 'Kepala Bidang Bina Marga',
-                'official_email' => 'dpu@surabaya.go.id',
-                'official_phone' => '0315312144',
-                'category_handled' => 'Jalan Raya, Trotoar, Jembatan, Marka Jalan',
-                'legal_document_path' => 'legal-documents/contoh-sk-dpu.pdf',
-                'verification_status' => VerificationStatus::Approved,
-                'verified_at' => now(),
-            ],
-        );
+        $categories = $this->seedCategories();
 
-        $dishub = Agency::updateOrCreate(
-            ['name' => 'Dinas Perhubungan Kota Surabaya'],
-            [
-                'agency_type' => 'Dinas Perhubungan',
-                'coverage_area' => 'Kota Surabaya',
-                'address' => 'Jl. Dukuh Menanggal No. 1, Surabaya',
-                'pic_name' => 'Siti Rahayu',
-                'pic_position' => 'Kepala Bidang Lalu Lintas',
-                'official_email' => 'dishub@surabaya.go.id',
-                'official_phone' => '0318280715',
-                'category_handled' => 'Rambu Lalu Lintas, APILL, PJU',
-                'legal_document_path' => 'legal-documents/contoh-sk-dishub.pdf',
-                'verification_status' => VerificationStatus::Approved,
-                'verified_at' => now(),
-            ],
-        );
-
-        // default_sla_days sengaja berbeda per kategori: APILL mati jauh lebih
-        // mendesak untuk keselamatan dibanding marka jalan yang pudar.
-        $categories = [
-            ['name' => 'Jalan Raya', 'default_sla_days' => 7, 'agency' => $pu, 'threshold' => 5],
-            ['name' => 'Trotoar', 'default_sla_days' => 10, 'agency' => $pu, 'threshold' => 5],
-            ['name' => 'Jembatan', 'default_sla_days' => 14, 'agency' => $pu, 'threshold' => 3],
-            ['name' => 'Marka Jalan', 'default_sla_days' => 10, 'agency' => $pu, 'threshold' => 6],
-            ['name' => 'Rambu Lalu Lintas', 'default_sla_days' => 5, 'agency' => $dishub, 'threshold' => 4],
-            ['name' => 'APILL (Lampu Lalu Lintas)', 'default_sla_days' => 3, 'agency' => $dishub, 'threshold' => 3],
-            ['name' => 'Penerangan Jalan Umum (PJU)', 'default_sla_days' => 5, 'agency' => $dishub, 'threshold' => 5],
-        ];
-
-        foreach ($categories as $data) {
-            $category = ReportCategory::updateOrCreate(
-                ['name' => $data['name']],
-                [
-                    'default_sla_days' => $data['default_sla_days'],
-                    'default_agency_id' => $data['agency']->id,
-                    'duplicate_alert_threshold' => $data['threshold'],
-                ],
-            );
-
-            $data['agency']->handledCategories()->syncWithoutDetaching([$category->id]);
-        }
-
-        $this->seedInstansiDaerahLain();
-    }
-
-    /**
-     * Instansi daerah lain (Bali, Bandung, Makassar) supaya dropdown "Instansi
-     * Tujuan" tidak hanya berisi Surabaya. Sengaja hanya mengisi pivot
-     * handledCategories — default_agency_id kategori tetap milik instansi
-     * Surabaya agar auto-routing laporan yang sudah ada tidak berpindah.
-     */
-    protected function seedInstansiDaerahLain(): void
-    {
         $jalan = ['Jalan Raya', 'Trotoar', 'Jembatan', 'Marka Jalan'];
         $lalin = ['Rambu Lalu Lintas', 'APILL (Lampu Lalu Lintas)', 'Penerangan Jalan Umum (PJU)'];
 
-        $agencies = [
-            [
-                'name' => 'Dinas Pekerjaan Umum Kota Denpasar',
-                'agency_type' => 'Dinas PU',
-                'coverage_area' => 'Kota Denpasar, Bali',
-                'address' => 'Jl. Majapahit No. 1, Denpasar',
-                'pic_name' => 'I Wayan Suardika',
-                'pic_position' => 'Kepala Bidang Bina Marga',
-                'official_email' => 'dpu@denpasarkota.go.id',
-                'official_phone' => '0361227821',
-                'handles' => $jalan,
-            ],
-            [
-                'name' => 'Dinas Perhubungan Kota Denpasar',
-                'agency_type' => 'Dinas Perhubungan',
-                'coverage_area' => 'Kota Denpasar, Bali',
-                'address' => 'Jl. Mulawarman No. 1, Denpasar',
-                'pic_name' => 'Ni Made Ariani',
-                'pic_position' => 'Kepala Bidang Lalu Lintas',
-                'official_email' => 'dishub@denpasarkota.go.id',
-                'official_phone' => '0361410526',
-                'handles' => $lalin,
-            ],
-            [
-                'name' => 'Dinas Pekerjaan Umum dan Penataan Ruang Kabupaten Badung',
-                'agency_type' => 'Dinas PUPR',
-                'coverage_area' => 'Kabupaten Badung, Bali',
-                'address' => 'Puspem Badung, Jl. Raya Sempidi, Mengwi, Badung',
-                'pic_name' => 'I Gede Putra Wirawan',
-                'pic_position' => 'Kepala Bidang Bina Marga',
-                'official_email' => 'pupr@badungkab.go.id',
-                'official_phone' => '03619009333',
-                'handles' => $jalan,
-            ],
-            [
-                'name' => 'Dinas Pekerjaan Umum Kota Bandung',
-                'agency_type' => 'Dinas PU',
-                'coverage_area' => 'Kota Bandung, Jawa Barat',
-                'address' => 'Jl. Cianjur No. 34, Bandung',
-                'pic_name' => 'Dedi Kurniawan',
-                'pic_position' => 'Kepala Bidang Jalan dan Jembatan',
-                'official_email' => 'dpu@bandung.go.id',
-                'official_phone' => '0227207891',
-                'handles' => $jalan,
-            ],
-            [
-                'name' => 'Dinas Perhubungan Kota Makassar',
-                'agency_type' => 'Dinas Perhubungan',
-                'coverage_area' => 'Kota Makassar, Sulawesi Selatan',
-                'address' => 'Jl. A. P. Pettarani No. 32, Makassar',
-                'pic_name' => 'Andi Muh. Fajar',
-                'pic_position' => 'Kepala Bidang Lalu Lintas',
-                'official_email' => 'dishub@makassarkota.go.id',
-                'official_phone' => '0411441101',
-                'handles' => $lalin,
-            ],
+        $seeded = [];
+
+        foreach (BaliRegency::cases() as $regency) {
+            $seeded[$regency->value] = [
+                'pu' => $this->seedAgency($regency, 'pu', $jalan, $categories),
+                'dishub' => $this->seedAgency($regency, 'dishub', $lalin, $categories),
+            ];
+        }
+
+        // Instansi Kota Denpasar menjadi tujuan default tiap kategori: jaring
+        // pengaman untuk laporan yang daerahnya belum bisa ditentukan.
+        $fallback = $seeded[BaliRegency::Denpasar->value];
+
+        foreach ($categories as $name => $category) {
+            $category->update([
+                'default_agency_id' => in_array($name, $jalan, true)
+                    ? $fallback['pu']->id
+                    : $fallback['dishub']->id,
+            ]);
+        }
+
+        $this->pruneNonBaliAgencies($fallback['pu'], $fallback['dishub']);
+    }
+
+    /**
+     * default_sla_days sengaja berbeda per kategori: APILL mati jauh lebih
+     * mendesak untuk keselamatan dibanding marka jalan yang pudar.
+     *
+     * @return array<string, ReportCategory>
+     */
+    protected function seedCategories(): array
+    {
+        $definitions = [
+            ['name' => 'Jalan Raya', 'default_sla_days' => 7, 'threshold' => 5],
+            ['name' => 'Trotoar', 'default_sla_days' => 10, 'threshold' => 5],
+            ['name' => 'Jembatan', 'default_sla_days' => 14, 'threshold' => 3],
+            ['name' => 'Marka Jalan', 'default_sla_days' => 10, 'threshold' => 6],
+            ['name' => 'Rambu Lalu Lintas', 'default_sla_days' => 5, 'threshold' => 4],
+            ['name' => 'APILL (Lampu Lalu Lintas)', 'default_sla_days' => 3, 'threshold' => 3],
+            ['name' => 'Penerangan Jalan Umum (PJU)', 'default_sla_days' => 5, 'threshold' => 5],
         ];
 
-        foreach ($agencies as $data) {
-            $handles = $data['handles'];
-            unset($data['handles']);
+        $categories = [];
 
-            $agency = Agency::updateOrCreate(
-                ['name' => $data['name']],
-                $data + [
-                    'category_handled' => implode(', ', $handles),
-                    'legal_document_path' => 'legal-documents/contoh-sk-daerah.pdf',
-                    'verification_status' => VerificationStatus::Approved,
-                    'verified_at' => now(),
+        foreach ($definitions as $definition) {
+            $categories[$definition['name']] = ReportCategory::updateOrCreate(
+                ['name' => $definition['name']],
+                [
+                    'default_sla_days' => $definition['default_sla_days'],
+                    'duplicate_alert_threshold' => $definition['threshold'],
                 ],
             );
-
-            $agency->handledCategories()->syncWithoutDetaching(
-                ReportCategory::whereIn('name', $handles)->pluck('id')->all(),
-            );
         }
+
+        return $categories;
+    }
+
+    /**
+     * @param  array<int, string>  $handles
+     * @param  array<string, ReportCategory>  $categories
+     */
+    protected function seedAgency(
+        BaliRegency $regency,
+        string $kind,
+        array $handles,
+        array $categories,
+    ): Agency {
+        $profile = $this->profile($regency, $kind);
+
+        $agency = Agency::updateOrCreate(
+            ['name' => $profile['name']],
+            [
+                'agency_type' => $profile['agency_type'],
+                'regency' => $regency->value,
+                'coverage_area' => $regency->label(),
+                'address' => $profile['address'],
+                'pic_name' => $profile['pic_name'],
+                'pic_position' => $profile['pic_position'],
+                'official_email' => $profile['official_email'],
+                'official_phone' => $profile['official_phone'],
+                'category_handled' => implode(', ', $handles),
+                'legal_document_path' => 'legal-documents/contoh-sk-'.$kind.'.pdf',
+                'verification_status' => VerificationStatus::Approved,
+                'verified_at' => now(),
+            ],
+        );
+
+        $agency->handledCategories()->sync(
+            collect($handles)->map(fn (string $name) => $categories[$name]->id)->all(),
+        );
+
+        return $agency;
+    }
+
+    /**
+     * Profil instansi per daerah: nama resmi, domain go.id, dan kode area
+     * telepon yang benar untuk kabupaten/kota tersebut.
+     *
+     * @return array<string, string>
+     */
+    protected function profile(BaliRegency $regency, string $kind): array
+    {
+        $domain = $this->domain($regency);
+        $area = $this->areaCode($regency);
+        $pic = $this->picNames($regency);
+
+        if ($kind === 'pu') {
+            return [
+                'name' => 'Dinas Pekerjaan Umum dan Penataan Ruang '.$regency->label(),
+                'agency_type' => 'Dinas PUPR',
+                'address' => 'Kantor Pemerintah '.$regency->label().', '.$regency->capital(),
+                'pic_name' => $pic[0],
+                'pic_position' => 'Kepala Bidang Bina Marga',
+                'official_email' => 'pupr@'.$domain,
+                'official_phone' => $area.'420'.str_pad((string) (array_search($regency, BaliRegency::cases(), true) + 11), 3, '0', STR_PAD_LEFT),
+            ];
+        }
+
+        return [
+            'name' => 'Dinas Perhubungan '.$regency->label(),
+            'agency_type' => 'Dinas Perhubungan',
+            'address' => 'Kantor Pemerintah '.$regency->label().', '.$regency->capital(),
+            'pic_name' => $pic[1],
+            'pic_position' => 'Kepala Bidang Lalu Lintas',
+            'official_email' => 'dishub@'.$domain,
+            'official_phone' => $area.'430'.str_pad((string) (array_search($regency, BaliRegency::cases(), true) + 11), 3, '0', STR_PAD_LEFT),
+        ];
+    }
+
+    protected function domain(BaliRegency $regency): string
+    {
+        return match ($regency) {
+            BaliRegency::Denpasar => 'denpasarkota.go.id',
+            BaliRegency::Badung => 'badungkab.go.id',
+            BaliRegency::Gianyar => 'gianyarkab.go.id',
+            BaliRegency::Tabanan => 'tabanankab.go.id',
+            BaliRegency::Klungkung => 'klungkungkab.go.id',
+            BaliRegency::Bangli => 'banglikab.go.id',
+            BaliRegency::Karangasem => 'karangasemkab.go.id',
+            BaliRegency::Buleleng => 'bulelengkab.go.id',
+            BaliRegency::Jembrana => 'jembranakab.go.id',
+        };
+    }
+
+    protected function areaCode(BaliRegency $regency): string
+    {
+        return match ($regency) {
+            BaliRegency::Denpasar, BaliRegency::Badung, BaliRegency::Gianyar, BaliRegency::Tabanan => '0361',
+            BaliRegency::Klungkung, BaliRegency::Bangli, BaliRegency::Karangasem => '0366',
+            BaliRegency::Buleleng => '0362',
+            BaliRegency::Jembrana => '0365',
+        };
+    }
+
+    /**
+     * @return array{0: string, 1: string}
+     */
+    protected function picNames(BaliRegency $regency): array
+    {
+        return match ($regency) {
+            BaliRegency::Denpasar => ['I Wayan Suardika', 'Ni Made Ariani'],
+            BaliRegency::Badung => ['I Gede Putra Wirawan', 'Ni Luh Putu Sriasih'],
+            BaliRegency::Gianyar => ['I Ketut Darmawan', 'Ni Nyoman Purnami'],
+            BaliRegency::Tabanan => ['I Made Sudarsana', 'Ni Kadek Widiastuti'],
+            BaliRegency::Klungkung => ['I Nyoman Astawa', 'Ni Wayan Rai Sukerti'],
+            BaliRegency::Bangli => ['I Wayan Sukadana', 'Ni Made Suryani'],
+            BaliRegency::Karangasem => ['I Gusti Ngurah Adnyana', 'Ni Ketut Sumiati'],
+            BaliRegency::Buleleng => ['I Putu Gede Mahendra', 'Ni Luh Ayu Kartika'],
+            BaliRegency::Jembrana => ['I Komang Arya Sanjaya', 'Ni Made Dwi Lestari'],
+        };
+    }
+
+    /**
+     * Hapus instansi luar Bali yang tersisa dari ruang lingkup lama.
+     *
+     * Baris yang menunjuk instansi tersebut (laporan, akun petugas, kategori)
+     * dipindahkan lebih dulu ke instansi Denpasar sejenis, supaya data historis
+     * tidak hilang dan foreign key tidak putus.
+     */
+    protected function pruneNonBaliAgencies(Agency $fallbackPu, Agency $fallbackDishub): void
+    {
+        Agency::whereNull('regency')->get()->each(function (Agency $agency) use ($fallbackPu, $fallbackDishub) {
+            $replacement = str_contains(mb_strtolower($agency->agency_type ?? ''), 'perhubungan')
+                ? $fallbackDishub
+                : $fallbackPu;
+
+            Report::where('agency_id', $agency->id)->update(['agency_id' => $replacement->id]);
+            User::where('agency_id', $agency->id)->update(['agency_id' => $replacement->id]);
+            ReportCategory::where('default_agency_id', $agency->id)->update(['default_agency_id' => $replacement->id]);
+
+            // agency_report_category & snapshot ikut terhapus lewat cascade.
+            $agency->delete();
+        });
     }
 }

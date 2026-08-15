@@ -23,7 +23,9 @@ class RegisterWargaRequest extends FormRequest
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(8)],
             'gender' => ['required', 'in:laki-laki,perempuan'],
-            'origin_city' => ['required', 'string', 'max:120'],
+
+            // Asal kota/kabupaten tidak lagi ditanyakan: seluruh pengguna
+            // BAIKI berada di Provinsi Bali.
             'phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s]+$/'],
         ];
     }

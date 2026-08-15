@@ -1,34 +1,33 @@
 <div class="grid gap-6 lg:grid-cols-3">
     <div class="lg:col-span-2">
-        <div class="card p-6">
-            <h1 class="text-xl font-bold text-slate-900">Tim {{ auth()->user()->agency?->name }}</h1>
-            <p class="text-sm text-slate-600">Akun yang bisa menindaklanjuti laporan atas nama instansi ini.</p>
+        <div class="card p-5 sm:p-6">
+            <h1 class="text-xl font-black tracking-tight text-foreground">Tim {{ auth()->user()->agency?->name }}</h1>
+            <p class="mt-1 text-sm text-muted-foreground">Akun yang bisa menindaklanjuti laporan atas nama instansi ini.</p>
 
-            <table class="mt-5 w-full text-left text-sm">
-                <thead class="border-b border-slate-200 text-xs tracking-wide text-slate-500 uppercase">
-                    <tr>
-                        <th class="pb-2">Nama</th>
-                        <th class="pb-2">Username</th>
-                        <th class="pb-2">Peran</th>
-                        <th class="pb-2">Kontak</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @foreach ($staff as $member)
-                        <tr>
-                            <td class="py-2 font-medium text-slate-800">{{ $member->name }}</td>
-                            <td class="py-2 text-slate-600">{{ $member->username }}</td>
-                            <td class="py-2 text-slate-600">{{ $member->role()?->label() }}</td>
-                            <td class="py-2 text-slate-600">{{ $member->phone ?: '-' }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            {{-- Daftar kartu, bukan tabel: tetap terbaca di layar sempit. --}}
+            <ul class="mt-5 divide-y divide-border">
+                @foreach ($staff as $member)
+                    <li class="flex items-center gap-3 py-3">
+                        <x-user-avatar :user="$member" size="md" />
+
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate font-semibold text-foreground">{{ $member->name }}</p>
+                            <p class="truncate text-xs text-muted-foreground">
+                                &#64;{{ $member->username }} &middot; {{ $member->phone ?: 'tanpa nomor' }}
+                            </p>
+                        </div>
+
+                        <span class="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
+                            {{ $member->role()?->label() }}
+                        </span>
+                    </li>
+                @endforeach
+            </ul>
         </div>
     </div>
 
     <div class="card p-5">
-        <h2 class="text-sm font-bold text-slate-900">Tambah Petugas Lapangan</h2>
+        <h2 class="text-sm font-bold text-foreground">Tambah Petugas Lapangan</h2>
 
         <form wire:submit="tambah" class="mt-3 space-y-3">
             <div>

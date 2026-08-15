@@ -30,6 +30,7 @@ Route::middleware('throttle:6,1')->group(function () {
 
 Route::get('/report-categories', [ReferenceController::class, 'categories']);
 Route::get('/agencies', [ReferenceController::class, 'agencies']);
+Route::get('/regencies', [ReferenceController::class, 'regencies']);
 
 // Rute statis harus dideklarasikan sebelum rute berparameter {agency}.
 Route::get('/agencies/performance', [PublicPerformanceController::class, 'index']);

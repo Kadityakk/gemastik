@@ -23,8 +23,8 @@ class ReportSubmissionTest extends ApiTestCase
             'description' => 'Lubang sedalam 30 cm, membahayakan pemotor.',
             'category_id' => $category->id,
             'address_text' => 'Jl. Ahmad Yani No. 10',
-            'latitude' => -7.289166,
-            'longitude' => 112.734444,
+            'latitude' => -8.670500,
+            'longitude' => 115.212600,
             'damage_level' => 'berat',
             'photos' => [$this->photo(), $this->photo('sudut-lain.jpg')],
         ], ['Accept' => 'application/json']);
@@ -62,8 +62,8 @@ class ReportSubmissionTest extends ApiTestCase
             'description' => 'Rambu larangan parkir hilang.',
             'category_id' => $category->id,
             'agency_id' => $otherAgency->id,
-            'latitude' => -7.28,
-            'longitude' => 112.73,
+            'latitude' => -8.66,
+            'longitude' => 115.21,
             'photos' => [$this->photo()],
         ], ['Accept' => 'application/json'])
             ->assertCreated()
@@ -92,8 +92,8 @@ class ReportSubmissionTest extends ApiTestCase
             'title' => 'Tanpa instansi',
             'description' => 'Deskripsi.',
             'category_id' => $category->id,
-            'latitude' => -7.28,
-            'longitude' => 112.73,
+            'latitude' => -8.66,
+            'longitude' => 115.21,
             'photos' => [$this->photo()],
         ], ['Accept' => 'application/json'])->assertStatus(422);
     }
@@ -142,32 +142,32 @@ class ReportSubmissionTest extends ApiTestCase
         $dekat = Report::factory()->create([
             'category_id' => $category->id,
             'agency_id' => $agency->id,
-            'latitude' => -7.289166,
-            'longitude' => 112.734444,
+            'latitude' => -8.670500,
+            'longitude' => 115.212600,
         ]);
 
         // ~5 km dari titik acuan.
         Report::factory()->create([
             'category_id' => $category->id,
             'agency_id' => $agency->id,
-            'latitude' => -7.334166,
-            'longitude' => 112.734444,
+            'latitude' => -8.715500,
+            'longitude' => 115.212600,
         ]);
 
         // Dekat, tetapi kategori berbeda.
         Report::factory()->create([
             'category_id' => $categoryLain->id,
             'agency_id' => $agency->id,
-            'latitude' => -7.289200,
-            'longitude' => 112.734500,
+            'latitude' => -8.670540,
+            'longitude' => 115.212660,
         ]);
 
         Sanctum::actingAs($this->warga());
 
         $response = $this->getJson('/api/reports/nearby?'.http_build_query([
             'category_id' => $category->id,
-            'latitude' => -7.289600,
-            'longitude' => 112.734444,
+            'latitude' => -8.670900,
+            'longitude' => 115.212600,
         ]));
 
         $response->assertOk()
@@ -183,16 +183,16 @@ class ReportSubmissionTest extends ApiTestCase
         Report::factory()->status(ReportStatus::Selesai)->create([
             'category_id' => $category->id,
             'agency_id' => $agency->id,
-            'latitude' => -7.289166,
-            'longitude' => 112.734444,
+            'latitude' => -8.670500,
+            'longitude' => 115.212600,
         ]);
 
         Sanctum::actingAs($this->warga());
 
         $this->getJson('/api/reports/nearby?'.http_build_query([
             'category_id' => $category->id,
-            'latitude' => -7.289166,
-            'longitude' => 112.734444,
+            'latitude' => -8.670500,
+            'longitude' => 115.212600,
         ]))->assertOk()->assertJsonCount(0, 'data');
     }
 
@@ -205,8 +205,8 @@ class ReportSubmissionTest extends ApiTestCase
             'title' => 'Trotoar rusak',
             'description' => 'Paving terangkat.',
             'category_id' => $category->id,
-            'latitude' => -7.28,
-            'longitude' => 112.73,
+            'latitude' => -8.66,
+            'longitude' => 115.21,
             'photos' => [$this->photo()],
         ], ['Accept' => 'application/json'])->assertCreated();
 

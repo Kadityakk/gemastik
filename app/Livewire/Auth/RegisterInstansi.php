@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Auth;
 
+use App\Enums\BaliRegency;
 use App\Http\Requests\Auth\RegisterAgencyRequest;
 use App\Models\ReportCategory;
 use App\Services\RegistrationService;
@@ -18,12 +19,12 @@ class RegisterInstansi extends Component
 
     public string $name = '';
 
-    public string $agency_type = 'Dinas PU';
+    public string $agency_type = 'Dinas PUPR';
 
     /** @var array<int, int> */
     public array $category_ids = [];
 
-    public string $coverage_area = '';
+    public string $regency = '';
 
     public string $address = '';
 
@@ -66,8 +67,9 @@ class RegisterInstansi extends Component
     {
         return view('livewire.auth.register-instansi', [
             'categories' => ReportCategory::orderBy('name')->get(['id', 'name']),
+            'regencies' => BaliRegency::sorted(),
             'agencyTypes' => [
-                'Dinas PU',
+                'Dinas PUPR',
                 'Dinas Perhubungan',
                 'Pemerintah Kota/Kabupaten',
                 'Lainnya',

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\BaliRegency;
 use App\Http\Controllers\Controller;
 use App\Models\Agency;
 use App\Models\ReportCategory;
@@ -34,12 +35,34 @@ class ReferenceController extends Controller
     public function agencies()
     {
         $agencies = Agency::query()
-            ->where('verification_status', 'approved')
+            ->approved()
             ->orderBy('name')
-            ->get(['id', 'name', 'agency_type', 'coverage_area']);
+            ->get(['id', 'name', 'agency_type', 'regency', 'coverage_area']);
 
         return response()->json([
             'data' => $agencies,
+        ]);
+    }
+
+    /**
+     * Sembilan kabupaten/kota Bali beserta titik pusat dan ruang lingkup
+     * provinsi — dipakai klien untuk mengisi filter daerah dan mengunci peta.
+     *
+     * GET /api/regencies
+     */
+    public function regencies()
+    {
+        return response()->json([
+            'data' => collect(BaliRegency::sorted())
+                ->map(fn (BaliRegency $regency) => [
+                    'value' => $regency->value,
+                    'label' => $regency->label(),
+                    'short_label' => $regency->shortLabel(),
+                    'capital' => $regency->capital(),
+                    'center' => $regency->center(),
+                ])
+                ->all(),
+            'meta' => ['region' => config('baiki.region')],
         ]);
     }
 }

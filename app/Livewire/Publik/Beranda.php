@@ -2,9 +2,7 @@
 
 namespace App\Livewire\Publik;
 
-use App\Enums\ReportStatus;
 use App\Enums\UserRole;
-use App\Models\Agency;
 use App\Models\Report;
 use App\Services\AgencyInboxService;
 use Livewire\Attributes\Layout;
@@ -47,23 +45,20 @@ class Beranda extends Component
         ]);
     }
 
+    /**
+     * Landing page publik sengaja tidak lagi memuat ringkasan angka maupun
+     * sebaran per daerah — semuanya sudah punya rumah sendiri di halaman
+     * Informasi Laporan dan Rapor Kinerja, jadi di sini hanya laporan terbaru.
+     */
     protected function renderPublik()
     {
-        $canonical = Report::query()->canonical();
-
         return view('livewire.publik.beranda', [
-            'totalReports' => (clone $canonical)->count(),
-            'completedReports' => (clone $canonical)->where('status', ReportStatus::Selesai->value)->count(),
-            'lateReports' => (clone $canonical)
-                ->open()
-                ->whereNotNull('sla_deadline')
-                ->where('sla_deadline', '<', now())
-                ->count(),
-            'totalAgencies' => Agency::where('verification_status', 'approved')->count(),
-            'latest' => (clone $canonical)
-                ->with(['category:id,name', 'agency:id,name'])
+            // Kartu laporan terbaru ikut menampilkan foto "sebelum".
+            'latest' => Report::query()
+                ->canonical()
+                ->with(['category:id,name', 'agency:id,name', 'beforePhotos'])
                 ->latest()
-                ->limit(5)
+                ->limit(6)
                 ->get(),
         ]);
     }

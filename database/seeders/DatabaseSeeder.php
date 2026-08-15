@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
             AgencyAndCategorySeeder::class,
             DemoUserSeeder::class,
+            DemoReportSeeder::class,
         ]);
     }
 }

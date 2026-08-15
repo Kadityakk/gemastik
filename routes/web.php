@@ -7,6 +7,8 @@ use App\Livewire\Instansi\DaftarLaporan;
 use App\Livewire\Instansi\KelolaPetugas;
 use App\Livewire\Instansi\TindakLanjut;
 use App\Livewire\Publik\Beranda;
+use App\Livewire\Publik\DetailLaporanPublik;
+use App\Livewire\Publik\InformasiLaporan;
 use App\Livewire\Publik\PetaLaporan;
 use App\Livewire\Publik\RaporKinerja;
 use App\Livewire\Superadmin\VerifikasiInstansi;
@@ -26,6 +28,10 @@ use Illuminate\Support\Facades\Route;
 Route::livewire('/', Beranda::class)->name('beranda');
 Route::livewire('/peta', PetaLaporan::class)->name('peta');
 Route::livewire('/kinerja', RaporKinerja::class)->name('kinerja');
+
+// Rute statis dideklarasikan sebelum rute berparameter {report}.
+Route::livewire('/informasi-laporan', InformasiLaporan::class)->name('informasi');
+Route::livewire('/informasi-laporan/{report}', DetailLaporanPublik::class)->name('informasi.detail');
 
 /*
 |--------------------------------------------------------------------------

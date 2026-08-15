@@ -18,6 +18,7 @@ class ReportSubmissionService
         protected ReportPhotoService $photos,
         protected ReportStatusService $statuses,
         protected VolumeAlertService $volumeAlerts,
+        protected AgencyRoutingService $routing,
     ) {}
 
     /**
@@ -33,16 +34,21 @@ class ReportSubmissionService
     {
         $category = ReportCategory::findOrFail($data['category_id']);
 
-        // Instansi tujuan disarankan dari kategori, tetapi warga boleh menimpanya.
-        $agencyId = $data['agency_id'] ?? $category->default_agency_id;
+        // Daerah ditebak dari titik yang ditandai warga di peta; ini yang
+        // menentukan instansi mana di Bali yang menerima laporan.
+        $regency = $this->routing->regencyFor($data['latitude'] ?? null, $data['longitude'] ?? null);
+
+        // Instansi tujuan ditentukan otomatis dari kategori + daerah. Klien API
+        // masih boleh menimpanya secara eksplisit; form web tidak menampilkannya.
+        $agencyId = $data['agency_id'] ?? $this->routing->resolve($category, $regency);
 
         if ($agencyId === null) {
             throw ValidationException::withMessages([
-                'agency_id' => 'Belum ada instansi tujuan untuk kategori ini. Silakan pilih instansi secara manual.',
+                'agency_id' => 'Belum ada instansi tujuan untuk kategori ini di daerah tersebut.',
             ]);
         }
 
-        return DB::transaction(function () use ($user, $data, $photos, $category, $agencyId) {
+        return DB::transaction(function () use ($user, $data, $photos, $category, $agencyId, $regency) {
             $report = Report::create([
                 'user_id' => $user->id,
                 'title' => $data['title'],
@@ -50,6 +56,7 @@ class ReportSubmissionService
                 'category_id' => $category->id,
                 'agency_id' => $agencyId,
                 'address_text' => $data['address_text'] ?? null,
+                'regency' => $regency,
                 'latitude' => $data['latitude'],
                 'longitude' => $data['longitude'],
                 'damage_level' => $data['damage_level'] ?? null,
@@ -95,6 +102,7 @@ class ReportSubmissionService
                 'category_id' => $root->category_id,
                 'agency_id' => $root->agency_id,
                 'address_text' => $root->address_text,
+                'regency' => $root->regency,
                 'latitude' => $root->latitude,
                 'longitude' => $root->longitude,
                 'damage_level' => $root->damage_level,

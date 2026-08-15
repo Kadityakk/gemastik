@@ -4,7 +4,6 @@ namespace App\Livewire\Warga;
 
 use App\Enums\UserRole;
 use App\Http\Requests\Report\StoreReportRequest;
-use App\Models\Agency;
 use App\Models\Report;
 use App\Models\ReportCategory;
 use App\Services\DuplicateDetectionService;
@@ -23,16 +22,17 @@ class BuatLaporan extends Component
 {
     use WithFileUploads;
 
+    /** Ekstensi foto yang diterima; disamakan dengan aturan StoreReportRequest. */
+    protected const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
+
     public string $title = '';
 
     public string $description = '';
 
     // Sengaja tidak diberi tipe: <select> mengirim string kosong saat opsi
-    // "otomatis/tidak ditentukan" dipilih, dan itu dinormalkan ke null sebelum
-    // validasi (lihat normalized()).
+    // "tidak ditentukan" dipilih, dan itu dinormalkan ke null sebelum
+    // validasi (lihat normalizeEmptySelects()).
     public $category_id = null;
-
-    public $agency_id = null;
 
     public $damage_level = '';
 
@@ -51,15 +51,6 @@ class BuatLaporan extends Component
     }
 
     /**
-     * Auto-suggest instansi tujuan begitu kategori dipilih; warga tetap bisa
-     * menggantinya secara manual lewat dropdown instansi.
-     */
-    public function updatedCategoryId($value): void
-    {
-        $this->agency_id = ReportCategory::find($value)?->default_agency_id;
-    }
-
-    /**
      * Dipanggil peta saat pin dipindahkan.
      */
     public function setLocation(float $latitude, float $longitude): void
@@ -70,6 +61,64 @@ class BuatLaporan extends Component
         if ($this->address_text === '') {
             $this->address_text = $this->reverseGeocode($latitude, $longitude) ?? '';
         }
+    }
+
+    /**
+     * Saring berkas begitu diunggah, jangan tunggu tombol kirim.
+     *
+     * Warga yang tidak sengaja memilih PDF atau video akan tahu seketika, dan
+     * berkas yang tidak valid dibuang dari daftar supaya tidak ikut terkirim
+     * lalu menggagalkan seluruh formulir yang sudah susah payah diisi.
+     */
+    public function updatedPhotos(): void
+    {
+        $this->resetErrorBag(['photos', 'photos.*']);
+
+        $maxSizeKb = (int) config('baiki.photos.max_size_kb');
+        $maxPerReport = (int) config('baiki.photos.max_per_report');
+
+        $kept = [];
+        $problems = [];
+
+        foreach ($this->photos as $photo) {
+            $name = $photo->getClientOriginalName();
+            $extension = mb_strtolower($photo->getClientOriginalExtension());
+            $isImage = str_starts_with((string) $photo->getMimeType(), 'image/')
+                && in_array($extension, self::ALLOWED_EXTENSIONS, true);
+
+            if (! $isImage) {
+                $problems[] = "\"{$name}\" bukan berkas gambar.";
+
+                continue;
+            }
+
+            if ($photo->getSize() > $maxSizeKb * 1024) {
+                $problems[] = "\"{$name}\" melebihi batas ".number_format($maxSizeKb / 1024, 1).' MB.';
+
+                continue;
+            }
+
+            $kept[] = $photo;
+        }
+
+        if (count($kept) > $maxPerReport) {
+            $problems[] = "Hanya {$maxPerReport} foto pertama yang dipakai.";
+            $kept = array_slice($kept, 0, $maxPerReport);
+        }
+
+        $this->photos = $kept;
+
+        if ($problems !== []) {
+            $this->addError('photos', implode(' ', $problems).' Unggah foto JPG, JPEG, PNG, atau WEBP.');
+        }
+    }
+
+    public function hapusFoto(int $index): void
+    {
+        unset($this->photos[$index]);
+
+        $this->photos = array_values($this->photos);
+        $this->resetErrorBag(['photos', 'photos.*']);
     }
 
     /**
@@ -97,7 +146,15 @@ class BuatLaporan extends Component
     {
         $this->normalizeEmptySelects();
 
-        $validated = $this->validate((new StoreReportRequest)->rules(), (new StoreReportRequest)->messages());
+        $request = new StoreReportRequest;
+        $rules = $request->rules();
+
+        // agency_id sengaja tidak ada di formulir — instansi tujuan ditentukan
+        // backend dari kategori + kabupaten/kota titik laporan. Aturannya ikut
+        // dibuang, karena Livewire menolak memvalidasi properti yang tidak ada.
+        unset($rules['agency_id']);
+
+        $validated = $this->validate($rules, $request->messages());
 
         $report = $submissions->submit(auth()->user(), $validated, $this->photos);
 
@@ -113,7 +170,6 @@ class BuatLaporan extends Component
     protected function normalizeEmptySelects(): void
     {
         $this->category_id = $this->category_id === '' ? null : $this->category_id;
-        $this->agency_id = $this->agency_id === '' ? null : $this->agency_id;
         $this->damage_level = $this->damage_level === '' ? null : $this->damage_level;
         $this->address_text = trim($this->address_text);
     }
@@ -126,11 +182,11 @@ class BuatLaporan extends Component
      */
     protected function similarReports(DuplicateDetectionService $duplicates): Collection
     {
-        if ($this->category_id === null || $this->latitude === null || $this->longitude === null) {
+        if ($this->category_id === null || $this->category_id === '' || $this->latitude === null || $this->longitude === null) {
             return collect();
         }
 
-        return $duplicates->nearby($this->category_id, $this->latitude, $this->longitude);
+        return $duplicates->nearby((int) $this->category_id, $this->latitude, $this->longitude);
     }
 
     /**
@@ -155,12 +211,25 @@ class BuatLaporan extends Component
         }
     }
 
+    /**
+     * Berapa bagian formulir yang sudah terisi — dipakai bilah progres.
+     */
+    public function completedSteps(): int
+    {
+        return collect([
+            $this->title !== '' && $this->description !== '',
+            $this->category_id !== null && $this->category_id !== '',
+            $this->latitude !== null && $this->longitude !== null,
+            $this->photos !== [],
+        ])->filter()->count();
+    }
+
     public function render(DuplicateDetectionService $duplicates)
     {
         return view('livewire.warga.buat-laporan', [
-            'categories' => ReportCategory::with('agency:id,name')->orderBy('name')->get(),
-            'agencies' => Agency::where('verification_status', 'approved')->orderBy('name')->get(['id', 'name']),
+            'categories' => ReportCategory::orderBy('name')->get(['id', 'name']),
             'similarReports' => $this->similarReports($duplicates),
+            'completedSteps' => $this->completedSteps(),
         ]);
     }
 }

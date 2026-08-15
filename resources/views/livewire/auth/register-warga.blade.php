@@ -1,8 +1,11 @@
-<div class="mx-auto max-w-2xl">
-    <div class="card p-6">
-        <h1 class="text-xl font-bold text-slate-900">Daftar sebagai Warga</h1>
-        <p class="mt-1 text-sm text-slate-600">
-            Setelah mendaftar Anda bisa melapor kerusakan jalan dan memantau progressnya.
+<div class="mx-auto max-w-2xl py-4 sm:py-8">
+    <div class="card p-6 sm:p-8">
+        <p class="text-xl font-black tracking-tight text-primary">BAIKI</p>
+
+        <h1 class="mt-4 text-2xl font-black tracking-tight text-foreground">Daftar sebagai Warga</h1>
+        <p class="mt-1 text-sm text-muted-foreground">
+            Setelah mendaftar Anda bisa melaporkan kerusakan jalan di seluruh Bali dan memantau progresnya
+            sampai selesai.
         </p>
 
         <form wire:submit="daftar" class="mt-6 grid gap-4 sm:grid-cols-2">
@@ -45,15 +48,9 @@
             </div>
 
             <div>
-                <label class="label" for="origin_city">Asal (Kota/Kabupaten Domisili)</label>
-                <input id="origin_city" type="text" class="input" wire:model="origin_city">
-                @error('origin_city') <p class="error">{{ $message }}</p> @enderror
-            </div>
-
-            <div class="sm:col-span-2">
                 <label class="label" for="phone">Nomor Telepon</label>
                 <input id="phone" type="text" class="input" wire:model="phone" placeholder="08xxxxxxxxxx">
-                <p class="mt-1 text-xs text-slate-500">Dipakai juga untuk notifikasi WhatsApp.</p>
+                <p class="mt-1 text-xs text-muted-foreground">Dipakai juga untuk notifikasi WhatsApp.</p>
                 @error('phone') <p class="error">{{ $message }}</p> @enderror
             </div>
 
@@ -65,8 +62,8 @@
             </div>
         </form>
 
-        <p class="mt-6 border-t border-slate-200 pt-4 text-sm text-slate-600">
-            Sudah punya akun? <a href="{{ route('masuk') }}" class="font-semibold text-sky-700" wire:navigate>Masuk di sini</a>
+        <p class="mt-6 border-t border-border pt-4 text-sm text-muted-foreground">
+            Sudah punya akun? <a href="{{ route('masuk') }}" class="font-semibold text-primary" wire:navigate>Masuk di sini</a>
         </p>
     </div>
 </div>

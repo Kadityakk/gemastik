@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\BaliRegency;
 use App\Enums\UserRole;
 use App\Enums\VerificationStatus;
 use Database\Factories\AgencyFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -18,6 +20,7 @@ class Agency extends Model
         'category_handled',
         'agency_type',
         'coverage_area',
+        'regency',
         'address',
         'pic_name',
         'pic_position',
@@ -34,6 +37,7 @@ class Agency extends Model
     {
         return [
             'verification_status' => VerificationStatus::class,
+            'regency' => BaliRegency::class,
             'verified_at' => 'datetime',
         ];
     }
@@ -41,6 +45,20 @@ class Agency extends Model
     public function reports()
     {
         return $this->hasMany(Report::class);
+    }
+
+    /**
+     * Instansi yang sudah lolos verifikasi superadmin — satu-satunya yang boleh
+     * menerima laporan dan tampil di daftar publik.
+     */
+    public function scopeApproved(Builder $query): Builder
+    {
+        return $query->where('verification_status', VerificationStatus::Approved->value);
+    }
+
+    public function scopeInRegency(Builder $query, BaliRegency|string $regency): Builder
+    {
+        return $query->where('regency', $regency instanceof BaliRegency ? $regency->value : $regency);
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\BaliRegency;
 use App\Enums\PhotoType;
 use App\Enums\ReportStatus;
 use Database\Factories\ReportFactory;
@@ -21,6 +22,7 @@ class Report extends Model
         'category_id',
         'agency_id',
         'address_text',
+        'regency',
         'latitude',
         'longitude',
         'damage_level',
@@ -40,6 +42,7 @@ class Report extends Model
     {
         return [
             'status' => ReportStatus::class,
+            'regency' => BaliRegency::class,
             'latitude' => 'float',
             'longitude' => 'float',
             'sla_deadline' => 'datetime',
@@ -140,6 +143,15 @@ class Report extends Model
         return $query->where('agency_id', $agencyId);
     }
 
+    /**
+     * Filter "daerah" pada halaman publik. Nilai disimpan sebagai kolom saat
+     * submit, jadi penyaringan tetap satu query tanpa hitung jarak.
+     */
+    public function scopeInRegency(Builder $query, BaliRegency|string $regency): Builder
+    {
+        return $query->where('regency', $regency instanceof BaliRegency ? $regency->value : $regency);
+    }
+
     public function isCanonical(): bool
     {
         return $this->duplicate_of_report_id === null;
@@ -151,6 +163,28 @@ class Report extends Model
     public function root(): self
     {
         return $this->isCanonical() ? $this : $this->duplicateOf;
+    }
+
+    /**
+     * Nomor laporan yang aman ditampilkan publik.
+     */
+    public function publicReference(): string
+    {
+        return 'LP-'.str_pad((string) $this->id, 5, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Identitas pelapor versi publik.
+     *
+     * Halaman informasi laporan terbuka tanpa login, jadi nama, email, dan
+     * nomor telepon pelapor tidak pernah ikut dirender — yang ditampilkan hanya
+     * daerah asal laporan, cukup untuk konteks tanpa mengungkap siapa pun.
+     */
+    public function anonymousReporterLabel(): string
+    {
+        $regency = $this->regency?->shortLabel();
+
+        return $regency !== null ? 'Warga '.$regency : 'Warga Bali';
     }
 
     public function isOverdue(): bool

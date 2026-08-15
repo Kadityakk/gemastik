@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\BaliRegency;
 use App\Enums\ReportStatus;
 use App\Enums\VerificationStatus;
 use App\Livewire\Auth\Login;
@@ -11,6 +12,8 @@ use App\Livewire\Instansi\DaftarLaporan;
 use App\Livewire\Instansi\KelolaPetugas;
 use App\Livewire\Instansi\TindakLanjut;
 use App\Livewire\Publik\Beranda;
+use App\Livewire\Publik\DetailLaporanPublik;
+use App\Livewire\Publik\InformasiLaporan;
 use App\Livewire\Superadmin\VerifikasiInstansi;
 use App\Livewire\Warga\BuatLaporan;
 use App\Livewire\Warga\DetailLaporan;
@@ -30,6 +33,59 @@ class WebPageTest extends ApiTestCase
         $this->get('/')->assertOk()->assertSee('BAIKI');
         $this->get('/peta')->assertOk()->assertSee('Peta Laporan');
         $this->get('/kinerja')->assertOk()->assertSee('Rapor Kinerja Instansi');
+        $this->get('/informasi-laporan')->assertOk()->assertSee('Informasi Laporan Warga Bali');
+    }
+
+    public function test_informasi_laporan_bisa_disaring_per_daerah(): void
+    {
+        $denpasar = Report::factory()->inRegency(BaliRegency::Denpasar)->create(['title' => 'Lubang di Renon']);
+        $buleleng = Report::factory()->inRegency(BaliRegency::Buleleng)->create(['title' => 'Jembatan retak Singaraja']);
+
+        Livewire::test(InformasiLaporan::class)
+            ->assertSee($denpasar->title)
+            ->assertSee($buleleng->title)
+            ->call('pilihDaerah', BaliRegency::Denpasar->value)
+            ->assertSee($denpasar->title)
+            ->assertDontSee($buleleng->title)
+            ->call('resetFilter')
+            ->set('search', 'Singaraja')
+            ->assertSee($buleleng->title)
+            ->assertDontSee($denpasar->title);
+    }
+
+    public function test_laporan_gabungan_tidak_muncul_di_daftar_publik(): void
+    {
+        $induk = Report::factory()->create(['title' => 'Laporan induk']);
+        Report::factory()->create([
+            'title' => 'Laporan gabungan',
+            'duplicate_of_report_id' => $induk->id,
+        ]);
+
+        Livewire::test(InformasiLaporan::class)
+            ->assertSee($induk->title)
+            ->assertDontSee('Laporan gabungan');
+    }
+
+    public function test_detail_laporan_publik_menyembunyikan_identitas_pelapor(): void
+    {
+        $pelapor = $this->warga(['name' => 'Ketut Sutrisna']);
+        $report = Report::factory()->inRegency(BaliRegency::Gianyar)->create(['user_id' => $pelapor->id]);
+
+        $this->get(route('informasi.detail', $report))
+            ->assertOk()
+            ->assertSee($report->title)
+            ->assertSee('Warga Gianyar')
+            ->assertDontSee('Ketut Sutrisna');
+    }
+
+    public function test_detail_laporan_publik_mengalihkan_laporan_gabungan_ke_induknya(): void
+    {
+        $induk = Report::factory()->create(['title' => 'Aspal retak di Ubud']);
+        $gabungan = Report::factory()->create(['duplicate_of_report_id' => $induk->id]);
+
+        Livewire::test(DetailLaporanPublik::class, ['report' => $gabungan])
+            ->assertSet('report.id', $induk->id)
+            ->assertSee($induk->title);
     }
 
     public function test_halaman_masuk_merender_komponen_login(): void
@@ -86,7 +142,6 @@ class WebPageTest extends ApiTestCase
             ->set('password', 'rahasia123')
             ->set('password_confirmation', 'rahasia123')
             ->set('gender', 'perempuan')
-            ->set('origin_city', 'Surabaya')
             ->set('phone', '081234567890')
             ->call('daftar')
             ->assertRedirect('/laporan');
@@ -103,7 +158,7 @@ class WebPageTest extends ApiTestCase
             ->set('name', 'Dinas PU Kota Uji')
             ->set('agency_type', 'Dinas PU')
             ->set('category_ids', [$category->id])
-            ->set('coverage_area', 'Kota Uji')
+            ->set('regency', 'gianyar')
             ->set('address', 'Jl. Uji No. 1')
             ->set('pic_name', 'Budi')
             ->set('pic_position', 'Kabid')
@@ -134,8 +189,8 @@ class WebPageTest extends ApiTestCase
             ->set('description', 'Lubang cukup dalam dan membahayakan pemotor.')
             ->set('category_id', $category->id)
             ->set('address_text', 'Jl. Ahmad Yani No. 10')
-            ->set('latitude', -7.289166)
-            ->set('longitude', 112.734444)
+            ->set('latitude', -8.670500)
+            ->set('longitude', 115.212600)
             ->set('damage_level', 'berat')
             ->set('photos', [$this->photo()])
             ->call('simpan')
@@ -144,20 +199,49 @@ class WebPageTest extends ApiTestCase
         $report = Report::firstOrFail();
 
         $this->assertSame($agency->id, $report->agency_id);
+        $this->assertSame(BaliRegency::Denpasar, $report->regency);
         $this->assertSame(1, $report->beforePhotos()->count());
         $this->assertNotNull($report->sla_deadline);
     }
 
-    public function test_form_laporan_menyarankan_instansi_dari_kategori(): void
+    /**
+     * Formulir web tidak lagi menampilkan pilihan instansi: tujuan ditentukan
+     * backend dari kategori + kabupaten/kota titik laporan.
+     */
+    public function test_laporan_diteruskan_ke_instansi_daerah_titik_laporan(): void
     {
-        $agency = $this->agency();
-        $category = $this->category($agency);
+        $denpasar = $this->agency(['regency' => BaliRegency::Denpasar->value]);
+        $buleleng = $this->agency(['regency' => BaliRegency::Buleleng->value]);
+
+        // default_agency_id sengaja menunjuk Buleleng: kalau routing daerah
+        // tidak jalan, laporan Denpasar akan salah mendarat di Buleleng.
+        $category = $this->category($buleleng);
+        $denpasar->handledCategories()->attach($category->id);
+        $buleleng->handledCategories()->attach($category->id);
 
         $this->actingAs($this->warga());
 
         Livewire::test(BuatLaporan::class)
+            ->set('title', 'Trotoar amblas di Renon')
+            ->set('description', 'Ubin trotoar pecah dan membahayakan pejalan kaki.')
             ->set('category_id', $category->id)
-            ->assertSet('agency_id', $agency->id);
+            ->set('latitude', -8.670500)
+            ->set('longitude', 115.212600)
+            ->set('photos', [$this->photo()])
+            ->call('simpan')
+            ->assertHasNoErrors();
+
+        $this->assertSame($denpasar->id, Report::firstOrFail()->agency_id);
+    }
+
+    public function test_formulir_laporan_menolak_berkas_yang_bukan_gambar(): void
+    {
+        $this->actingAs($this->warga());
+
+        Livewire::test(BuatLaporan::class)
+            ->set('photos', [UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf')])
+            ->assertHasErrors('photos')
+            ->assertSet('photos', []);
     }
 
     public function test_form_laporan_menawarkan_gabung_ke_laporan_serupa(): void
@@ -168,16 +252,16 @@ class WebPageTest extends ApiTestCase
         $existing = Report::factory()->create([
             'agency_id' => $agency->id,
             'category_id' => $category->id,
-            'latitude' => -7.289166,
-            'longitude' => 112.734444,
+            'latitude' => -8.670500,
+            'longitude' => 115.212600,
         ]);
 
         $this->actingAs($this->warga());
 
         Livewire::test(BuatLaporan::class)
             ->set('category_id', $category->id)
-            ->set('latitude', -7.289200)
-            ->set('longitude', 112.734500)
+            ->set('latitude', -8.670540)
+            ->set('longitude', 115.212660)
             ->assertSee($existing->title)
             ->call('gabung', $existing->id)
             ->assertRedirect(route('laporan.detail', $existing));
@@ -286,13 +370,19 @@ class WebPageTest extends ApiTestCase
             ->assertDontSee('Bagaimana Cara Kerjanya?');
     }
 
-    public function test_beranda_publik_tetap_menampilkan_ringkasan_untuk_warga(): void
+    public function test_beranda_publik_menampilkan_cara_kerja_dan_laporan_terbaru_untuk_warga(): void
     {
+        $laporan = Report::factory()->create(['title' => 'Jalan berlubang depan sekolah']);
+
         $this->actingAs($this->warga());
 
         Livewire::test(Beranda::class)
             ->assertSee('Bagaimana Cara Kerjanya?')
-            ->assertSee('Total Laporan');
+            ->assertSee('Laporan Terbaru')
+            ->assertSee($laporan->title)
+            // Ringkasan angka dan sebaran daerah sudah dipindah ke halaman lain.
+            ->assertDontSee('Total Laporan')
+            ->assertDontSee('Sebaran Laporan per Daerah');
     }
 
     public function test_petugas_menerima_lalu_menyelesaikan_laporan(): void
@@ -414,6 +504,36 @@ class WebPageTest extends ApiTestCase
         $this->actingAs($this->warga());
 
         $this->get('/superadmin/instansi')->assertStatus(403);
+    }
+
+    /**
+     * Livewire::test tidak merender layout, jadi halaman ditembak lewat HTTP
+     * agar navbar, menu profil, dan footer ikut teruji per role.
+     */
+    public function test_halaman_setiap_role_merender_utuh_beserta_layout(): void
+    {
+        $agency = $this->agency();
+        $category = $this->category($agency);
+
+        $warga = $this->warga();
+        $report = Report::factory()->create([
+            'user_id' => $warga->id,
+            'agency_id' => $agency->id,
+            'category_id' => $category->id,
+        ]);
+
+        $this->actingAs($warga);
+        foreach (['/', '/laporan', '/laporan/buat', route('laporan.detail', $report)] as $url) {
+            $this->get($url)->assertOk()->assertSee('BAIKI');
+        }
+
+        $this->actingAs($this->adminInstansi($agency));
+        foreach (['/', '/instansi/laporan', '/instansi/petugas', route('instansi.laporan.detail', $report)] as $url) {
+            $this->get($url)->assertOk();
+        }
+
+        $this->actingAs($this->superadmin());
+        $this->get('/superadmin/instansi')->assertOk();
     }
 
     public function test_tamu_diarahkan_ke_halaman_masuk(): void

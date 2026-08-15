@@ -22,7 +22,6 @@ class AuthTest extends ApiTestCase
             'password' => 'rahasia123',
             'password_confirmation' => 'rahasia123',
             'gender' => 'laki-laki',
-            'origin_city' => 'Surabaya',
             'phone' => '081234567890',
         ]);
 
@@ -45,7 +44,6 @@ class AuthTest extends ApiTestCase
             'password' => 'rahasia123',
             'password_confirmation' => 'rahasia123',
             'gender' => 'laki-laki',
-            'origin_city' => 'Malang',
             'phone' => '081234567891',
         ])->assertStatus(422)->assertJsonValidationErrors('username');
     }
@@ -79,7 +77,7 @@ class AuthTest extends ApiTestCase
             'name' => 'Dinas Pekerjaan Umum Kota Uji',
             'agency_type' => 'Dinas PU',
             'category_ids' => [$category->id],
-            'coverage_area' => 'Kota Uji',
+            'regency' => 'gianyar',
             'address' => 'Jl. Uji No. 1',
             'pic_name' => 'Budi',
             'pic_position' => 'Kabid',
@@ -108,7 +106,7 @@ class AuthTest extends ApiTestCase
             'name' => 'Dinas Tanpa Dokumen',
             'agency_type' => 'Dinas PU',
             'category_ids' => [$category->id],
-            'coverage_area' => 'Kota Uji',
+            'regency' => 'gianyar',
             'address' => 'Jl. Uji No. 1',
             'pic_name' => 'Budi',
             'pic_position' => 'Kabid',

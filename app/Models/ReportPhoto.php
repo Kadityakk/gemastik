@@ -34,8 +34,25 @@ class ReportPhoto extends Model
         return $this->belongsTo(User::class, 'uploaded_by');
     }
 
+    /**
+     * URL foto yang bisa dipasang langsung di <img>.
+     *
+     * Untuk disk lokal, URL sengaja dikembalikan relatif terhadap host yang
+     * sedang melayani request. Disk `public` menyusun URL absolut dari APP_URL,
+     * dan APP_URL hampir selalu berbeda dari host pengembangan (`localhost:8000`
+     * saat `composer dev`) — akibatnya <img> menunjuk host yang salah dan foto
+     * laporan tampil kosong. Path relatif selalu benar karena `public/storage`
+     * adalah symlink di dokumen root yang sama.
+     */
     public function getUrlAttribute(): string
     {
-        return Storage::disk(config('baiki.photos.disk'))->url($this->photo_path);
+        $disk = config('baiki.photos.disk');
+        $url = Storage::disk($disk)->url($this->photo_path);
+
+        if (config("filesystems.disks.{$disk}.driver") !== 'local') {
+            return $url;
+        }
+
+        return '/'.ltrim(parse_url($url, PHP_URL_PATH) ?: '', '/');
     }
 }

@@ -23,15 +23,32 @@ enum ReportStatus: string
 
     /**
      * Kelas warna badge status, dipakai konsisten di seluruh halaman.
+     * Token warnanya didefinisikan di resources/css/app.css.
      */
     public function badgeClasses(): string
     {
         return match ($this) {
-            self::BaruMasuk => 'bg-slate-100 text-slate-700 ring-slate-200',
-            self::Diverifikasi => 'bg-amber-100 text-amber-800 ring-amber-200',
-            self::DalamPengerjaan => 'bg-sky-100 text-sky-800 ring-sky-200',
-            self::Selesai => 'bg-emerald-100 text-emerald-800 ring-emerald-200',
-            self::Ditolak => 'bg-rose-100 text-rose-800 ring-rose-200',
+            self::BaruMasuk => 'bg-muted text-muted-foreground ring-border',
+            self::Diverifikasi => 'bg-info-soft text-info ring-info/30',
+            self::DalamPengerjaan => 'bg-secondary-soft text-secondary-hover ring-secondary/40',
+            self::Selesai => 'bg-success-soft text-success ring-success/30',
+            self::Ditolak => 'bg-destructive-soft text-destructive ring-destructive/30',
+        };
+    }
+
+    /**
+     * Warna solid status untuk elemen yang tidak bisa memakai kelas Tailwind
+     * (segmen SVG donat, penanda peta Leaflet yang dirender lewat innerHTML).
+     * Nilainya harus sejalan dengan badgeClasses().
+     */
+    public function color(): string
+    {
+        return match ($this) {
+            self::BaruMasuk => '#6b6659',
+            self::Diverifikasi => '#1565c0',
+            self::DalamPengerjaan => '#ff8f00',
+            self::Selesai => '#2e7d32',
+            self::Ditolak => '#c62828',
         };
     }
 

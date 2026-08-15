@@ -25,8 +25,6 @@ class RegisterWarga extends Component
 
     public string $gender = 'laki-laki';
 
-    public string $origin_city = '';
-
     public string $phone = '';
 
     public function daftar(RegistrationService $registration)
