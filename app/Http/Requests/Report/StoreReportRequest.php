@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Report;
 
+use App\Enums\VerificationStatus;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreReportRequest extends FormRequest
 {
@@ -26,9 +28,14 @@ class StoreReportRequest extends FormRequest
             'category_id' => ['required', 'integer', 'exists:report_categories,id'],
 
             // Boleh dikosongkan: instansi tujuan ditentukan otomatis dari
-            // kategori + daerah. Form web tidak lagi menampilkan pilihan ini,
-            // tetapi klien API masih boleh menimpanya.
-            'agency_id' => ['nullable', 'integer', 'exists:agencies,id'],
+            // kategori + daerah. Form web dan klien API sama-sama boleh
+            // menimpanya, tetapi hanya dengan instansi yang sudah terverifikasi
+            // — instansi pending belum punya petugas yang bisa menanganinya.
+            'agency_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('agencies', 'id')->where('verification_status', VerificationStatus::Approved->value),
+            ],
 
             'address_text' => ['nullable', 'string', 'max:500'],
 
@@ -57,6 +64,7 @@ class StoreReportRequest extends FormRequest
             'photos.max' => 'Maksimal :max foto per laporan.',
             'latitude.required' => 'Lokasi fasilitas wajib ditentukan di peta.',
             'longitude.required' => 'Lokasi fasilitas wajib ditentukan di peta.',
+            'agency_id.exists' => 'Instansi tujuan tidak tersedia atau belum terverifikasi.',
             'latitude.between' => 'Titik lokasi berada di luar wilayah Bali.',
             'longitude.between' => 'Titik lokasi berada di luar wilayah Bali.',
         ];

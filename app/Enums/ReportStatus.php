@@ -14,7 +14,7 @@ enum ReportStatus: string
     {
         return match ($this) {
             self::BaruMasuk => 'Laporan Diterima',
-            self::Diverifikasi => 'Diverifikasi Instansi',
+            self::Diverifikasi => 'Diverifikasi',
             self::DalamPengerjaan => 'Dalam Pengerjaan',
             self::Selesai => 'Selesai',
             self::Ditolak => 'Ditolak',

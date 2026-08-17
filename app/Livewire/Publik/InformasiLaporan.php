@@ -99,18 +99,8 @@ class InformasiLaporan extends Component
             ->with(['category:id,name', 'agency:id,name,regency', 'beforePhotos'])
             ->paginate(9);
 
-        $scoped = $this->baseQuery();
-
         return view('livewire.publik.informasi-laporan', [
             'reports' => $reports,
-            'totalReports' => (clone $scoped)->count(),
-            'completedReports' => (clone $scoped)->where('status', ReportStatus::Selesai->value)->count(),
-            'openReports' => (clone $scoped)->open()->count(),
-            'lateReports' => (clone $scoped)
-                ->open()
-                ->whereNotNull('sla_deadline')
-                ->where('sla_deadline', '<', now())
-                ->count(),
             'regencies' => BaliRegency::sorted(),
             'countsPerRegency' => $this->countsPerRegency(),
             'categories' => ReportCategory::orderBy('name')->get(['id', 'name']),

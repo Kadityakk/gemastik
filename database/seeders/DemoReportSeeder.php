@@ -13,8 +13,8 @@ use App\Models\ReportStatusHistory;
 use App\Models\User;
 use App\Services\AgencyRoutingService;
 use App\Services\SlaService;
+use Database\Seeders\Support\DemoPhotoLibrary;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Storage;
 
 class DemoReportSeeder extends Seeder
 {
@@ -40,8 +40,13 @@ class DemoReportSeeder extends Seeder
         }
 
         $categories = ReportCategory::all()->keyBy('name');
-        $photoPool = $this->availablePhotos();
+        $photos = new DemoPhotoLibrary;
         $index = 0;
+
+        // Nomor urut per kategori, bukan urutan global: dengan begitu laporan
+        // "jalan berlubang" berikutnya mengambil foto berikutnya di foldernya,
+        // sehingga daftar laporan tidak menampilkan gambar yang itu-itu saja.
+        $perCategory = [];
 
         foreach (BaliRegency::cases() as $regency) {
             foreach ($this->blueprintsFor($regency) as $blueprint) {
@@ -68,7 +73,9 @@ class DemoReportSeeder extends Seeder
 
                 $report->forceFill(['created_at' => $createdAt, 'updated_at' => $createdAt])->save();
 
-                $this->attachPhotos($report, $photoPool, $index, $blueprint['status']);
+                $variant = $perCategory[$category->name] = ($perCategory[$category->name] ?? -1) + 1;
+
+                $this->attachPhotos($report, $photos, $category->name, $variant, $blueprint['status']);
                 $this->advanceTo($report, $blueprint['status'], $createdAt, $blueprint['overdue']);
 
                 $index++;
@@ -180,47 +187,48 @@ class DemoReportSeeder extends Seeder
     }
 
     /**
-     * Foto contoh yang benar-benar ada di disk.
-     *
-     * Instalasi baru belum punya berkas apa pun; melewatkan foto lebih baik
-     * daripada membuat baris yang menunjuk gambar yang tidak ada.
-     *
-     * @return array<int, string>
+     * Foto sesuai kejadian yang dilaporkan: kategori laporan yang menentukan
+     * gambarnya, dan laporan yang sudah selesai mendapat pasangan foto
+     * "sesudah" berisi objek yang sama dalam keadaan sudah diperbaiki.
      */
-    protected function availablePhotos(): array
-    {
-        $disk = Storage::disk(config('baiki.photos.disk'));
+    protected function attachPhotos(
+        Report $report,
+        DemoPhotoLibrary $photos,
+        string $categoryName,
+        int $variant,
+        ReportStatus $status,
+    ): void {
+        $before = $photos->before($categoryName, $variant);
 
-        return collect($disk->allFiles('reports'))
-            ->filter(fn (string $path) => preg_match('/\.(jpg|jpeg|png|webp)$/i', $path) === 1)
-            ->values()
-            ->all();
-    }
-
-    /**
-     * @param  array<int, string>  $pool
-     */
-    protected function attachPhotos(Report $report, array $pool, int $index, ReportStatus $status): void
-    {
-        if ($pool === []) {
+        // Kategori tanpa folder foto dilewati saja; baris foto yang menunjuk
+        // berkas tidak ada hanya akan tampil sebagai gambar rusak.
+        if ($before === null) {
             return;
         }
 
         ReportPhoto::create([
             'report_id' => $report->id,
-            'photo_path' => $pool[$index % count($pool)],
+            'photo_path' => $before,
             'type' => PhotoType::Before,
             'uploaded_by' => $report->user_id,
         ]);
 
-        if ($status === ReportStatus::Selesai) {
-            ReportPhoto::create([
-                'report_id' => $report->id,
-                'photo_path' => $pool[($index + 1) % count($pool)],
-                'type' => PhotoType::After,
-                'uploaded_by' => $report->agency?->users()->value('id'),
-            ]);
+        if ($status !== ReportStatus::Selesai) {
+            return;
         }
+
+        $after = $photos->after($categoryName, $variant);
+
+        if ($after === null) {
+            return;
+        }
+
+        ReportPhoto::create([
+            'report_id' => $report->id,
+            'photo_path' => $after,
+            'type' => PhotoType::After,
+            'uploaded_by' => $report->agency?->users()->value('id'),
+        ]);
     }
 
     /**
