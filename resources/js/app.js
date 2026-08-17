@@ -7,6 +7,11 @@ import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 
+// Icon.Default menempelkan hasil deteksi imagePath ("/build/assets/") di depan
+// iconUrl. URL dari bundler sudah absolut, jadi hasilnya jadi ganda dan
+// gambarnya 404 — override-nya dibuang supaya URL dipakai apa adanya.
+delete L.Icon.Default.prototype._getIconUrl;
+
 L.Icon.Default.mergeOptions({
     iconRetinaUrl: markerIcon2x,
     iconUrl: markerIcon,

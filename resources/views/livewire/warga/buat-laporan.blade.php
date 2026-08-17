@@ -114,7 +114,37 @@
                         <label class="label" for="address_text">Alamat</label>
                         <input id="address_text" type="text" class="input" wire:model.blur="address_text"
                                placeholder="Terisi otomatis dari peta, bisa Anda perbaiki">
+                        <p wire:loading wire:target="setLocation" class="mt-1 text-xs font-semibold text-primary">
+                            Mencari alamat dari titik yang Anda tandai…
+                        </p>
                         @error('address_text') <p class="error">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label class="label" for="agency_id">Instansi Tujuan</label>
+                        <select id="agency_id" class="input" wire:model.live="agency_id">
+                            <option value="">Otomatis — teruskan ke instansi berwenang</option>
+                            @foreach ($agencyGroups as $regencyLabel => $agencies)
+                                <optgroup label="{{ $regencyLabel }}">
+                                    @foreach ($agencies as $agency)
+                                        <option value="{{ $agency->id }}">{{ $agency->name }}</option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
+                        </select>
+
+                        @if (! $agency_id)
+                            <p class="mt-1 text-xs text-muted-foreground">
+                                @if ($suggestedAgency)
+                                    Laporan akan diteruskan ke <span class="font-semibold text-foreground">{{ $suggestedAgency->name }}</span>.
+                                    Ubah hanya bila Anda yakin instansi lain yang berwenang.
+                                @else
+                                    Pilih kategori dan titik lokasi lebih dulu, atau tentukan sendiri instansi tujuannya.
+                                @endif
+                            </p>
+                        @endif
+
+                        @error('agency_id') <p class="error">{{ $message }}</p> @enderror
                     </div>
                 </fieldset>
 

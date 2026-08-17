@@ -3,9 +3,7 @@
         <p class="text-xl font-black tracking-tight text-primary">BAIKI</p>
 
         <h1 class="mt-4 text-2xl font-black tracking-tight text-foreground">Masuk</h1>
-        <p class="mt-1 text-sm text-muted-foreground">
-            Berlaku untuk warga, petugas, admin instansi, dan superadmin.
-        </p>
+       
 
         <form wire:submit="masuk" class="mt-6 space-y-4">
             <div>

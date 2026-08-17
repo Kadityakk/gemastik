@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+    <!--
+        Ikon tab = wordmark BAIKI. Tidak ada logo mark di brand ini, jadi ikon
+        memakai huruf tebal warna primary (#C62828) tanpa latar, supaya menyatu
+        dengan tab browser terang maupun gelap.
+    -->
+    <text x="32" y="33" textLength="62" lengthAdjust="spacingAndGlyphs"
+          text-anchor="middle" dominant-baseline="central"
+          font-family="'Instrument Sans', 'Segoe UI', Helvetica, Arial, sans-serif"
+          font-size="26" font-weight="900" letter-spacing="-1" fill="#C62828">BAIKI</text>
+</svg>

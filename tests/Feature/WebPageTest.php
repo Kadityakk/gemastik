@@ -205,8 +205,9 @@ class WebPageTest extends ApiTestCase
     }
 
     /**
-     * Formulir web tidak lagi menampilkan pilihan instansi: tujuan ditentukan
-     * backend dari kategori + kabupaten/kota titik laporan.
+     * Pilihan instansi di formulir web berdefault "otomatis": selama warga
+     * tidak menimpanya, tujuan ditentukan backend dari kategori + kabupaten/kota
+     * titik laporan.
      */
     public function test_laporan_diteruskan_ke_instansi_daerah_titik_laporan(): void
     {
@@ -232,6 +233,54 @@ class WebPageTest extends ApiTestCase
             ->assertHasNoErrors();
 
         $this->assertSame($denpasar->id, Report::firstOrFail()->agency_id);
+    }
+
+    public function test_warga_bisa_memilih_sendiri_instansi_tujuan_di_form_web(): void
+    {
+        $otomatis = $this->agency(['regency' => BaliRegency::Denpasar->value]);
+        $pilihan = $this->agency(['name' => 'Dinas Perhubungan Kota Denpasar', 'regency' => BaliRegency::Denpasar->value]);
+
+        $category = $this->category($otomatis);
+        $otomatis->handledCategories()->attach($category->id);
+
+        $this->actingAs($this->warga());
+
+        Livewire::test(BuatLaporan::class)
+            ->set('title', 'Rambu larangan roboh di simpang')
+            ->set('description', 'Tiang rambu tertabrak dan menutupi bahu jalan.')
+            ->set('category_id', $category->id)
+            ->set('latitude', -8.670500)
+            ->set('longitude', 115.212600)
+            // Instansi yang boleh dipilih tampil di formulir, dikelompokkan
+            // per kabupaten/kota.
+            ->assertSee($pilihan->name)
+            ->set('agency_id', $pilihan->id)
+            ->set('photos', [$this->photo()])
+            ->call('simpan')
+            ->assertHasNoErrors();
+
+        $this->assertSame($pilihan->id, Report::firstOrFail()->agency_id);
+    }
+
+    public function test_instansi_tujuan_yang_belum_terverifikasi_ditolak(): void
+    {
+        $category = $this->category();
+        $pending = Agency::factory()->pending()->create();
+
+        $this->actingAs($this->warga());
+
+        Livewire::test(BuatLaporan::class)
+            ->set('title', 'Marka jalan pudar di tikungan')
+            ->set('description', 'Marka pembatas lajur nyaris tidak terlihat saat hujan.')
+            ->set('category_id', $category->id)
+            ->set('agency_id', $pending->id)
+            ->set('latitude', -8.670500)
+            ->set('longitude', 115.212600)
+            ->set('photos', [$this->photo()])
+            ->call('simpan')
+            ->assertHasErrors('agency_id');
+
+        $this->assertSame(0, Report::count());
     }
 
     public function test_formulir_laporan_menolak_berkas_yang_bukan_gambar(): void

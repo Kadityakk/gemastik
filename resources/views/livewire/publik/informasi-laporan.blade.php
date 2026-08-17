@@ -1,34 +1,5 @@
 <div class="space-y-6">
 
-    <section class="overflow-hidden rounded-2xl bg-primary p-6 text-primary-foreground sm:p-8">
-        <p class="text-xs font-semibold tracking-wider text-primary-foreground/85 uppercase">Transparansi Publik</p>
-        <h1 class="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Informasi Laporan Warga Bali</h1>
-        <p class="mt-2 max-w-2xl text-sm text-primary-foreground/85 sm:text-base">
-            Seluruh laporan kerusakan infrastruktur jalan yang masuk ke BAIKI, lengkap dengan status
-            penanganan dan instansi penanggung jawabnya. Saring per kabupaten/kota untuk melihat kondisi
-            daerah Anda. Identitas pelapor tidak ditampilkan.
-        </p>
-
-        <dl class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div class="rounded-xl bg-primary-hover px-4 py-3">
-                <dt class="text-xs text-primary-foreground/85">Total Laporan</dt>
-                <dd class="mt-0.5 text-2xl font-bold">{{ number_format($totalReports) }}</dd>
-            </div>
-            <div class="rounded-xl bg-primary-hover px-4 py-3">
-                <dt class="text-xs text-primary-foreground/85">Selesai</dt>
-                <dd class="mt-0.5 text-2xl font-bold text-success-soft">{{ number_format($completedReports) }}</dd>
-            </div>
-            <div class="rounded-xl bg-primary-hover px-4 py-3">
-                <dt class="text-xs text-primary-foreground/85">Masih Berjalan</dt>
-                <dd class="mt-0.5 text-2xl font-bold text-secondary-soft">{{ number_format($openReports) }}</dd>
-            </div>
-            <div class="rounded-xl bg-primary-hover px-4 py-3">
-                <dt class="text-xs text-primary-foreground/85">Lewat Batas SLA</dt>
-                <dd class="mt-0.5 text-2xl font-bold text-primary-foreground">{{ number_format($lateReports) }}</dd>
-            </div>
-        </dl>
-    </section>
-
     {{-- Filter daerah sebagai chip: satu ketukan, terlihat semua sekaligus. --}}
     <section class="card p-4 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-2">

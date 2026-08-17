@@ -52,11 +52,8 @@
 
     <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-            <h1 class="text-2xl font-black tracking-tight text-foreground">Rapor Kinerja Instansi</h1>
-            <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
-                Terbuka untuk publik: ketepatan SLA, rata-rata keterlambatan, dan kepuasan pelapor
-                seluruh instansi di Bali, ditampilkan sebagai grafik.
-            </p>
+            <h1 class="text-2xl font-black tracking-tight text-foreground">Rapor Kinerja</h1>
+            
         </div>
 
         <div class="w-full sm:w-56">
@@ -85,54 +82,7 @@
     </div>
 
     {{-- Ringkasan --}}
-    <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="card p-5">
-            <p class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Ketepatan SLA</p>
-            <p @class([
-                'mt-1 text-3xl font-black',
-                'text-success' => $summary['on_time_percentage'] >= 75,
-                'text-secondary-hover' => $summary['on_time_percentage'] < 75 && $summary['on_time_percentage'] >= 50,
-                'text-destructive' => $summary['on_time_percentage'] < 50,
-            ])>{{ $summary['on_time_percentage'] }}%</p>
-            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-                <div @class([
-                    'h-full rounded-full transition-all duration-700',
-                    'bg-success' => $summary['on_time_percentage'] >= 75,
-                    'bg-secondary' => $summary['on_time_percentage'] < 75 && $summary['on_time_percentage'] >= 50,
-                    'bg-destructive' => $summary['on_time_percentage'] < 50,
-                ]) style="width: {{ $summary['on_time_percentage'] }}%"></div>
-            </div>
-            <p class="mt-1 text-xs text-muted-foreground">dari {{ $summary['completed_reports'] }} laporan yang ditutup</p>
-        </div>
 
-        <div class="card p-5">
-            <p class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Laporan Ditangani</p>
-            <p class="mt-1 text-3xl font-black text-foreground">{{ number_format($summary['total_reports']) }}</p>
-            <p class="mt-1 text-xs text-muted-foreground">oleh {{ $summary['agency_count'] }} instansi terverifikasi</p>
-        </div>
-
-        <div class="card p-5">
-            <p class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Masih Terlambat</p>
-            <p class="mt-1 text-3xl font-black text-destructive">{{ number_format($summary['overdue_open_reports']) }}</p>
-            <p class="mt-1 text-xs text-muted-foreground">laporan lewat batas SLA dan belum ditutup</p>
-        </div>
-
-        <div class="card p-5">
-            <p class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Kepuasan Pelapor</p>
-            <p class="mt-1 text-3xl font-black text-info">
-                {{ $summary['avg_rating'] !== null ? number_format($summary['avg_rating'], 2) : '–' }}
-                <span class="text-base font-bold text-muted-foreground">/ 5</span>
-            </p>
-            <div class="mt-1.5 flex gap-0.5" aria-hidden="true">
-                @foreach (range(1, 5) as $star)
-                    <svg @class(['h-4 w-4', 'text-secondary' => $summary['avg_rating'] !== null && $star <= round($summary['avg_rating']), 'text-muted-foreground' => $summary['avg_rating'] === null || $star > round($summary['avg_rating'])])
-                         viewBox="0 0 20 20" fill="currentColor">
-                        <path d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.38c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.38-1.831-4.402Z" />
-                    </svg>
-                @endforeach
-            </div>
-        </div>
-    </section>
 
     {{-- Grafik utama --}}
     <section class="grid gap-5 lg:grid-cols-5">

@@ -3,22 +3,15 @@
     {{-- Hero --}}
     <section class="animate-rise overflow-hidden rounded-2xl bg-primary px-6 py-12 text-primary-foreground sm:px-10 sm:py-16">
         <div class="max-w-3xl">
-            <span class="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1 text-xs font-semibold tracking-wide text-secondary-foreground">
-                <span class="relative flex h-2 w-2">
-                    <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-foreground opacity-40"></span>
-                    <span class="relative inline-flex h-2 w-2 rounded-full bg-foreground"></span>
-                </span>
-                Melayani 9 kabupaten/kota se-Bali
-            </span>
+            
 
             <h1 class="mt-5 text-3xl leading-tight font-black tracking-tight sm:text-5xl">
-                Laporkan kerusakan jalan di Bali.<br class="hidden sm:block">
-                Pantau sampai benar-benar selesai.
+                Laporkan kerusakan fasilitas daerah kamu.
+                
             </h1>
 
             <p class="mt-4 max-w-2xl text-sm leading-relaxed text-primary-foreground/85 sm:text-lg">
-                BAIKI meneruskan laporan Anda langsung ke instansi yang berwenang di kabupaten/kota tempat
-                kerusakan berada, dengan batas waktu penanganan yang jelas dan eskalasi otomatis bila lewat.
+                Membantu meneruskan laporan kamu mengenai fasilitas yang sudah tidak layak langsung ke pihak yang berwenang di daerah kamu.
             </p>
 
             <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -28,33 +21,29 @@
                     </a>
                 @else
                     <a href="{{ route('daftar') }}" class="btn bg-secondary px-6 py-3 text-secondary-foreground hover:bg-secondary-hover" wire:navigate>
-                        Daftar &amp; Mulai Melapor
+                        Mulai Melapor
                     </a>
                 @endauth
 
                 <a href="{{ route('informasi') }}" class="btn bg-card px-6 py-3 text-primary hover:bg-muted" wire:navigate>
                     Lihat Informasi Laporan
                 </a>
-                <a href="{{ route('peta') }}" class="btn border border-primary-foreground/50 px-6 py-3 text-primary-foreground hover:bg-primary-hover" wire:navigate>
-                    Buka Peta Laporan
-                </a>
+                
             </div>
         </div>
     </section>
 
     {{-- Cara kerja --}}
     <section>
-        <h2 class="text-center text-xl font-black tracking-tight text-foreground sm:text-2xl">Bagaimana Cara Kerjanya?</h2>
-        <p class="mx-auto mt-2 max-w-2xl text-center text-sm text-muted-foreground">
-            Empat langkah, dari foto kerusakan sampai bukti perbaikan yang bisa Anda nilai sendiri.
-        </p>
+        <h2 class="text-center text-xl font-black tracking-tight text-foreground sm:text-2xl">Bagaimana Cara Melapor?</h2>
+        
 
         <ol class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             @foreach ([
-                ['1', 'Lapor', 'Unggah foto kerusakan, tandai titiknya di peta Bali, lalu pilih kategori.', 'primary'],
-                ['2', 'Diteruskan Otomatis', 'Sistem menentukan instansi tujuan dari kategori dan kabupaten/kota titik laporan.', 'info'],
-                ['3', 'Dipantau SLA', 'Petugas diingatkan sebelum tenggat; laporan yang lewat batas dieskalasi dan tampil di daftar terlambat publik.', 'secondary'],
-                ['4', 'Ditutup dengan Bukti', 'Foto "sesudah" wajib diunggah sebelum laporan ditutup, lalu Anda memberi rating.', 'success'],
+                ['1', 'Lapor', 'Isi form laporan dengan data yang kamu ingin laporkan.', 'primary'],
+                ['2', 'Diteruskan', 'Jenis fasilitas yang di lapor akan menentukan tujuan kamu.', 'info'],
+                ['3', 'Dipantau', 'Laporan yang kamu buat bisa kamu pantau terus.', 'secondary'],
+                ['4', 'Penanganan', 'Laporan kamu akan dibalas dengan dokumentasi dari instansi setelah penanganan', 'success'],
             ] as [$step, $judul, $isi, $tone])
                 <li class="card group relative p-5 transition hover:-translate-y-1 hover:shadow-md">
                     <span @class([
@@ -76,7 +65,7 @@
         <div class="flex flex-wrap items-end justify-between gap-2">
             <div>
                 <h2 class="text-xl font-black tracking-tight text-foreground sm:text-2xl">Laporan Terbaru</h2>
-                <p class="mt-1 text-sm text-muted-foreground">Identitas pelapor tidak ditampilkan.</p>
+                
             </div>
             <a href="{{ route('informasi') }}" class="btn-secondary" wire:navigate>Lihat Semua</a>
         </div>
@@ -98,7 +87,7 @@
         <div class="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
             <div class="max-w-2xl">
                 <h2 class="text-xl font-black tracking-tight text-foreground sm:text-2xl">
-                    Jalan rusak di depan rumah Anda bukan hal biasa.
+                    Laporkan keluhanmu sebelum itu menjadi luka untukmu.
                 </h2>
                 <p class="mt-2 text-sm text-muted-foreground sm:text-base">
                     Satu laporan yang tercatat jauh lebih kuat daripada seratus keluhan yang hanya jadi obrolan.
@@ -110,8 +99,7 @@
                 @auth
                     <a href="{{ route('laporan.buat') }}" class="btn-primary px-6 py-3" wire:navigate>Buat Laporan</a>
                 @else
-                    <a href="{{ route('daftar') }}" class="btn-primary px-6 py-3" wire:navigate>Daftar sebagai Warga</a>
-                    <a href="{{ route('daftar.instansi') }}" class="btn-secondary px-6 py-3" wire:navigate>Daftar sebagai Instansi</a>
+                    <a href="{{ route('daftar') }}" class="btn-primary px-6 py-3" wire:navigate>Daftar</a>
                 @endauth
             </div>
         </div>

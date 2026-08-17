@@ -42,6 +42,11 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ isset($title) ? $title.' | BAIKI' : 'BAIKI, Lapor Infrastruktur Jalan Bali' }}</title>
 
+    {{-- Ikon tab: wordmark BAIKI. SVG untuk browser modern, .ico sebagai cadangan. --}}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="alternate icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
     {{-- Ruang lingkup wilayah dibaca peta Leaflet di resources/js/app.js. --}}
     <script>window.BAIKI = @json(['region' => config('baiki.region')]);</script>
 
