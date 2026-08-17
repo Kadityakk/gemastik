@@ -15,10 +15,7 @@
                 yang bisa dilihat siapa saja.
             </p>
 
-            <p class="mt-4 inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
-                <span class="h-1.5 w-1.5 rounded-full bg-primary"></span>
-                Ruang lingkup: 9 kabupaten/kota se-Bali
-            </p>
+            
         </div>
 
         <div class="lg:col-span-2">
@@ -66,7 +63,7 @@
     <div class="border-t border-border">
         <div class="shell flex flex-col gap-2 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
             <p>&copy; {{ now()->year }} BAIKI. Dibuat untuk warga Bali.</p>
-            <p>Data peta &copy; kontributor OpenStreetMap.</p>
+            
         </div>
     </div>
 </footer>
