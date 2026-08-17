@@ -39,18 +39,60 @@ const REGION_BOUNDS = L.latLngBounds(
     [REGION.bounds.north, REGION.bounds.east],
 );
 
+// Jarak aman (piksel) supaya batas geser selalu sedikit lebih besar daripada
+// kanvas, bukan pas-pasan — Leaflet menoleransi selisih 1 px saja.
+const BOUNDS_PADDING = 16;
+
+/**
+ * Menghitung ulang maxBounds peta.
+ *
+ * Kotak Bali pada zoom minimum (9) hanya ~546x368 px, jauh lebih kecil daripada
+ * kanvas peta halaman /peta yang setinggi 70vh. maxBounds yang lebih sempit
+ * daripada viewport membuat Leaflet menarik ulang center di setiap `moveend`
+ * (`panInsideBounds`); koreksinya menyisakan selisih setengah piksel sehingga
+ * jadi lingkaran pan -> moveend -> pan: peta bergetar dan melompat balik begitu
+ * di-scroll. Jadi kotaknya dilebarkan dulu sampai minimal seukuran kanvas pada
+ * zoom minimum. Seluruh Bali tetap terlihat, geser tetap terkunci di sekitar
+ * Bali, tapi Leaflet tidak lagi punya alasan untuk mengoreksi diri sendiri.
+ */
+function lockToRegion(map) {
+    const zoom = map.getMinZoom();
+    const canvas = map.getSize().divideBy(2).add([BOUNDS_PADDING, BOUNDS_PADDING]);
+
+    // Dihitung di ruang piksel, bukan derajat: titik tengah lintang bukan titik
+    // tengah proyeksi Mercator, jadi kotak simetris versi derajat akan memotong
+    // tipis sisi selatan Bali.
+    const northWest = map.project(REGION_BOUNDS.getNorthWest(), zoom);
+    const southEast = map.project(REGION_BOUNDS.getSouthEast(), zoom);
+    const center = northWest.add(southEast).divideBy(2);
+
+    const half = L.point(
+        Math.max(Math.ceil((southEast.x - northWest.x) / 2), canvas.x),
+        Math.max(Math.ceil((southEast.y - northWest.y) / 2), canvas.y),
+    );
+
+    map.setMaxBounds(L.latLngBounds(
+        map.unproject(center.subtract(half), zoom),
+        map.unproject(center.add(half), zoom),
+    ));
+}
+
 function baseMap(element, options = {}) {
     const map = L.map(element, {
         scrollWheelZoom: options.scrollWheelZoom ?? true,
 
         // Peta terkunci di Bali: digeser sejauh apa pun akan memantul kembali,
         // dan zoom out berhenti tepat saat seluruh pulau terlihat.
-        maxBounds: REGION_BOUNDS,
         maxBoundsViscosity: 1,
         minZoom: options.minZoom ?? REGION.min_zoom,
     }).setView(options.center ?? REGION_CENTER, options.zoom ?? REGION.default_zoom);
 
     L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION, maxZoom: 19 }).addTo(map);
+
+    // Batas geser bergantung ukuran kanvas, jadi ikut dihitung ulang setiap
+    // kanvasnya berubah (rotasi layar, resize jendela, invalidateSize()).
+    lockToRegion(map);
+    map.on('resize', () => lockToRegion(map));
 
     return map;
 }

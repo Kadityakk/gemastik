@@ -207,7 +207,19 @@
 
 /* Peta harus punya tinggi eksplisit atau Leaflet merender kanvas kosong. */
 @utility map-canvas {
-    @apply z-0 h-72 w-full rounded-lg border border-border sm:h-80;
+    @apply h-72 w-full rounded-lg border border-border sm:h-80;
+}
+
+/*
+ * Pane Leaflet dipasangi z-index 200-700 (tile, overlay, marker, popup) di
+ * dalam kontainernya. Tanpa stacking context sendiri, angka itu diadu langsung
+ * dengan navbar yang hanya z-40, sehingga peta menutupi navbar begitu halaman
+ * di-scroll. Kontainernya sudah `position: relative` dari Leaflet, jadi cukup
+ * z-index 0 untuk mengurung seluruh pane di dalamnya — berlaku untuk semua
+ * peta sekaligus, tidak perlu diingat per halaman.
+ */
+.leaflet-container {
+    z-index: 0;
 }
 
 /* Elemen Alpine yang belum diinisialisasi tidak boleh berkedip lebih dulu. */
